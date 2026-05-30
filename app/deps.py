@@ -52,3 +52,15 @@ def require_admin(user: User = Depends(require_auth)) -> User:
     if user.role != Role.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Endast admin har åtkomst")
     return user
+
+
+def require_any_session(request: Request) -> None:
+    """Tillåt antingen full inloggning eller en scope-begränsad QR-session.
+    Används av skanning som ska fungera även i bilens QR-läge."""
+    if request.session.get("user_id") or request.session.get("qr_token"):
+        return
+    raise HTTPException(
+        status.HTTP_401_UNAUTHORIZED,
+        "Inloggning krävs",
+        headers={"Location": "/login"},
+    )

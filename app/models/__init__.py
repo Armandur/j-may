@@ -6,6 +6,7 @@ from app.models.fuel_type import FuelSubType, FuelType
 from app.models.station_chain import StationChain
 from app.models.user import User
 from app.models.vehicle import UserVehicle, Vehicle
+from app.models.vehicle_token import VehicleAccessToken
 
 __all__ = [
     "AppSetting",
@@ -18,4 +19,5 @@ __all__ = [
     "User",
     "UserVehicle",
     "Vehicle",
+    "VehicleAccessToken",
 ]

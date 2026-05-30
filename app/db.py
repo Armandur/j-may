@@ -19,6 +19,7 @@ from app.models import (  # noqa: F401
     User,
     UserVehicle,
     Vehicle,
+    VehicleAccessToken,
 )
 
 engine = create_engine(

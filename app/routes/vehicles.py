@@ -4,7 +4,7 @@ from sqlmodel import Session, select
 
 from app.auth import get_user_by_username
 from app.deps import get_session, require_auth, verify_csrf
-from app.models import Expense, Fillup, User, Vehicle
+from app.models import Expense, Fillup, User, Vehicle, VehicleAccessToken
 from app.models.enums import DistanceUnit, FuelUnit
 from app.services import charts as chartsvc
 from app.services import fuel as fuelsvc
@@ -138,6 +138,12 @@ async def vehicle_detail(
         .limit(5)
     ).all()
     members = vsvc.members_of(session, vehicle_id)
+    qr_tokens = session.exec(
+        select(VehicleAccessToken)
+        .where(VehicleAccessToken.vehicle_id == vehicle_id)
+        .where(VehicleAccessToken.is_active)
+        .order_by(VehicleAccessToken.created_at.desc())
+    ).all()
     return render(
         request,
         "vehicles/detail.html",
@@ -147,6 +153,7 @@ async def vehicle_detail(
             "recent_fillups": recent_fillups,
             "recent_expenses": recent_expenses,
             "members": members,
+            "qr_tokens": qr_tokens,
             "is_owner": vsvc.user_is_owner(session, user, vehicle_id),
             "consumption_points": chartsvc.consumption_points(
                 session, vehicle_id, user.consumption_unit

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, Request, UploadFile, status
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
-from app.deps import get_session, require_auth, verify_csrf
+from app.deps import get_session, require_any_session, require_auth, verify_csrf
 from app.models import User
 from app.services import fuel as fuelsvc
 from app.services import vehicles as vsvc
@@ -42,9 +42,9 @@ def _err(msg: str, code: int = status.HTTP_400_BAD_REQUEST) -> JSONResponse:
 async def scan_auto(
     request: Request,
     image: UploadFile | None = File(None),
-    user: User = Depends(require_auth),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
+    __: None = Depends(require_any_session),
 ):
     raw = await _read_image(image)
     if not raw:
