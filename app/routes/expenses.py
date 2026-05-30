@@ -6,6 +6,7 @@ from sqlmodel import Session, select
 
 from app.deps import get_session, require_auth, verify_csrf
 from app.models import Expense, User, Vehicle
+from app.services import validation as valsvc
 from app.services import vehicles as vsvc
 from app.templates_setup import flash, render
 
@@ -78,6 +79,7 @@ async def new_expense(
         {
             "vehicle": vehicle,
             "expense": None,
+            "form_action": f"/vehicles/{vehicle_id}/expenses",
             "type_suggestions": EXPENSE_TYPE_SUGGESTIONS,
             "today": datetime.now().strftime("%Y-%m-%dT%H:%M"),
         },
@@ -94,21 +96,40 @@ async def create_expense(
     expense_type: str = Form("Övrigt"),
     odo_reading: str = Form(""),
     comments: str = Form(""),
+    confirmed: bool = Form(False),
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
 ):
-    _require_access(session, user, vehicle_id)
+    vehicle = _require_access(session, user, vehicle_id)
+    odo = int(odo_reading) if odo_reading.strip() else None
     expense = Expense(
         vehicle_id=vehicle_id,
         user_id=user.id,
         date=_parse_date(date),
         amount=amount,
         expense_type=expense_type.strip() or "Övrigt",
-        odo_reading=int(odo_reading) if odo_reading.strip() else None,
+        odo_reading=odo,
         comments=comments.strip() or None,
         currency=user.currency,
     )
+
+    warnings = valsvc.expense_warnings(session, vehicle, odo_reading=odo)
+    if warnings and not confirmed:
+        return render(
+            request,
+            "expenses/form.html",
+            {
+                "vehicle": vehicle,
+                "expense": expense,
+                "form_action": f"/vehicles/{vehicle_id}/expenses",
+                "type_suggestions": EXPENSE_TYPE_SUGGESTIONS,
+                "today": date or datetime.now().strftime("%Y-%m-%dT%H:%M"),
+                "warnings": warnings,
+            },
+            user=user,
+        )
+
     session.add(expense)
     session.commit()
     flash(request, "Utgift sparad", "success")
@@ -132,6 +153,7 @@ async def edit_expense(
         {
             "vehicle": vehicle,
             "expense": expense,
+            "form_action": f"/expenses/{expense_id}/edit",
             "type_suggestions": EXPENSE_TYPE_SUGGESTIONS,
             "today": expense.date.strftime("%Y-%m-%dT%H:%M"),
         },
@@ -148,6 +170,7 @@ async def update_expense(
     expense_type: str = Form("Övrigt"),
     odo_reading: str = Form(""),
     comments: str = Form(""),
+    confirmed: bool = Form(False),
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
@@ -155,11 +178,38 @@ async def update_expense(
     expense = session.get(Expense, expense_id)
     if not expense:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Utgiften finns inte")
-    _require_access(session, user, expense.vehicle_id)
+    vehicle = _require_access(session, user, expense.vehicle_id)
+    odo = int(odo_reading) if odo_reading.strip() else None
+
+    warnings = valsvc.expense_warnings(session, vehicle, odo_reading=odo, expense_id=expense_id)
+    if warnings and not confirmed:
+        preview = Expense(
+            vehicle_id=expense.vehicle_id,
+            user_id=expense.user_id,
+            date=_parse_date(date),
+            amount=amount,
+            expense_type=expense_type.strip() or "Övrigt",
+            odo_reading=odo,
+            comments=comments.strip() or None,
+        )
+        return render(
+            request,
+            "expenses/form.html",
+            {
+                "vehicle": vehicle,
+                "expense": preview,
+                "form_action": f"/expenses/{expense_id}/edit",
+                "type_suggestions": EXPENSE_TYPE_SUGGESTIONS,
+                "today": date or expense.date.strftime("%Y-%m-%dT%H:%M"),
+                "warnings": warnings,
+            },
+            user=user,
+        )
+
     expense.date = _parse_date(date)
     expense.amount = amount
     expense.expense_type = expense_type.strip() or "Övrigt"
-    expense.odo_reading = int(odo_reading) if odo_reading.strip() else None
+    expense.odo_reading = odo
     expense.comments = comments.strip() or None
     session.add(expense)
     session.commit()

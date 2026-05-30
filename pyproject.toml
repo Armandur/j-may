@@ -31,6 +31,10 @@ dev = [
 [project.scripts]
 j-may = "app.cli:app"
 
+# Bara app-paketet ska byggas (data/ är runtime-data, inte ett paket).
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

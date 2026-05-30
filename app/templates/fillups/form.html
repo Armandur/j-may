@@ -1,15 +1,22 @@
 {% extends "base.html" %}
-{% block title %}{{ "Redigera tankning" if fillup else "Ny tankning" }} - {{ vehicle.nickname }}{% endblock %}
+{% set is_edit = "/edit" in form_action %}
+{% block title %}{{ "Redigera tankning" if is_edit else "Ny tankning" }} - {{ vehicle.nickname }}{% endblock %}
 
 {% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
 
 {% block content %}
-<h1 class="h3 mb-3">{{ "Redigera tankning" if fillup else "Ny tankning" }} - {{ vehicle.nickname }}</h1>
+<h1 class="h3 mb-3">{{ "Redigera tankning" if is_edit else "Ny tankning" }} - {{ vehicle.nickname }}</h1>
 
-<form method="post"
-      action="{{ ('/fillups/' ~ fillup.id ~ '/edit') if fillup else ('/vehicles/' ~ vehicle.id ~ '/fillups') }}"
-      class="col-lg-7">
+<form method="post" action="{{ form_action }}" class="col-lg-7">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if warnings %}<input type="hidden" name="confirmed" value="1">{% endif %}
+
+  {% if warnings %}
+  <div class="alert alert-warning">
+    <strong>Kontrollera värdena innan du sparar:</strong>
+    <ul class="mb-0">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
 
   <div class="row">
     <div class="col-md-6 mb-3">
@@ -107,7 +114,7 @@
   </div>
 
   <div class="d-flex gap-2">
-    <button class="btn btn-primary" type="submit">Spara</button>
+    <button class="btn btn-primary" type="submit">{{ "Spara ändå" if warnings else "Spara" }}</button>
     <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}/fillups">Avbryt</a>
   </div>
 </form>

@@ -8,6 +8,7 @@ from app.deps import get_session, require_auth, verify_csrf
 from app.models import Fillup, FillingStation, User, Vehicle
 from app.services import fuel as fuelsvc
 from app.services import stations as ssvc
+from app.services import validation as valsvc
 from app.services import vehicles as vsvc
 from app.services.stats import fillup_consumptions
 from app.templates_setup import flash, render
@@ -20,6 +21,16 @@ def _require_access(session: Session, user: User, vehicle_id: int) -> Vehicle:
     if not vehicle or not vsvc.user_can_access(session, user, vehicle_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Bilen finns inte")
     return vehicle
+
+
+def _form_ctx(session: Session) -> dict:
+    """Delade val-listor som tankningsformuläret behöver."""
+    return {
+        "fuel_json": fuelsvc.active_grouped_json(session),
+        "stations": ssvc.all_stations(session),
+        "chains": ssvc.all_chains(session),
+        "chain_names": ssvc.chain_names(session),
+    }
 
 
 def _parse_date(value: str) -> datetime:
@@ -87,11 +98,9 @@ async def new_fillup(
         {
             "vehicle": vehicle,
             "fillup": None,
-            "fuel_json": fuelsvc.active_grouped_json(session),
-            "stations": ssvc.all_stations(session),
-            "chains": ssvc.all_chains(session),
-            "chain_names": ssvc.chain_names(session),
+            "form_action": f"/vehicles/{vehicle_id}/fillups",
             "today": datetime.now().strftime("%Y-%m-%dT%H:%M"),
+            **_form_ctx(session),
         },
         user=user,
     )
@@ -111,6 +120,7 @@ async def create_fillup(
     is_tank_full: bool = Form(False),
     has_missed_fillup: bool = Form(False),
     comments: str = Form(""),
+    confirmed: bool = Form(False),
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
@@ -134,6 +144,26 @@ async def create_fillup(
         currency=user.currency,
         distance_unit=vehicle.distance_unit,
     )
+
+    warnings = valsvc.fillup_warnings(
+        session, vehicle, odo_reading=odo_reading, fuel_quantity=fuel_quantity,
+        per_unit_price=per_unit,
+    )
+    if warnings and not confirmed:
+        return render(
+            request,
+            "fillups/form.html",
+            {
+                "vehicle": vehicle,
+                "fillup": fillup,
+                "form_action": f"/vehicles/{vehicle_id}/fillups",
+                "today": date or datetime.now().strftime("%Y-%m-%dT%H:%M"),
+                "warnings": warnings,
+                **_form_ctx(session),
+            },
+            user=user,
+        )
+
     session.add(fillup)
     session.commit()
     flash(request, "Tankning sparad", "success")
@@ -157,11 +187,9 @@ async def edit_fillup(
         {
             "vehicle": vehicle,
             "fillup": fillup,
-            "fuel_json": fuelsvc.active_grouped_json(session),
-            "stations": ssvc.all_stations(session),
-            "chains": ssvc.all_chains(session),
-            "chain_names": ssvc.chain_names(session),
+            "form_action": f"/fillups/{fillup_id}/edit",
             "today": fillup.date.strftime("%Y-%m-%dT%H:%M"),
+            **_form_ctx(session),
         },
         user=user,
     )
@@ -181,6 +209,7 @@ async def update_fillup(
     is_tank_full: bool = Form(False),
     has_missed_fillup: bool = Form(False),
     comments: str = Form(""),
+    confirmed: bool = Form(False),
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
@@ -188,8 +217,43 @@ async def update_fillup(
     fillup = session.get(Fillup, fillup_id)
     if not fillup:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tankningen finns inte")
-    _require_access(session, user, fillup.vehicle_id)
+    vehicle = _require_access(session, user, fillup.vehicle_id)
     total, per_unit = _resolve_amounts(fuel_quantity, per_unit_price, total_amount)
+
+    warnings = valsvc.fillup_warnings(
+        session, vehicle, odo_reading=odo_reading, fuel_quantity=fuel_quantity,
+        per_unit_price=per_unit, fillup_id=fillup_id,
+    )
+    if warnings and not confirmed:
+        # Spegla inmatningen i ett transient objekt för omrendering (sparas ej).
+        preview = Fillup(
+            vehicle_id=fillup.vehicle_id,
+            user_id=fillup.user_id,
+            date=_parse_date(date),
+            fuel_sub_type_id=int(fuel_sub_type_id) if fuel_sub_type_id else None,
+            filling_station_id=int(filling_station_id) if filling_station_id else None,
+            fuel_quantity=fuel_quantity,
+            per_unit_price=per_unit,
+            total_amount=total,
+            odo_reading=odo_reading,
+            is_tank_full=is_tank_full,
+            has_missed_fillup=has_missed_fillup,
+            comments=comments.strip() or None,
+        )
+        return render(
+            request,
+            "fillups/form.html",
+            {
+                "vehicle": vehicle,
+                "fillup": preview,
+                "form_action": f"/fillups/{fillup_id}/edit",
+                "today": date or fillup.date.strftime("%Y-%m-%dT%H:%M"),
+                "warnings": warnings,
+                **_form_ctx(session),
+            },
+            user=user,
+        )
+
     fillup.date = _parse_date(date)
     fillup.fuel_sub_type_id = int(fuel_sub_type_id) if fuel_sub_type_id else None
     fillup.filling_station_id = int(filling_station_id) if filling_station_id else None
