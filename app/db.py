@@ -58,8 +58,11 @@ def _ensure_column_guards() -> None:
         return
 
     additions: dict[str, list[tuple[str, str]]] = {
-        # Fylls på allteftersom modeller utökas, t.ex.:
-        # "fillups": [("filling_station_id", "INTEGER REFERENCES filling_stations(id)")],
+        "vehicles": [
+            ("default_fuel_sub_type_id", "INTEGER REFERENCES fuel_sub_types(id)"),
+            ("color", "VARCHAR"),
+            ("image_filename", "VARCHAR"),
+        ],
     }
 
     with engine.begin() as conn:

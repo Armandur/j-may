@@ -5,7 +5,7 @@
 <h1 class="h3 mb-3">{{ "Redigera bil" if vehicle else "Ny bil" }}</h1>
 
 <form method="post" action="{{ ('/vehicles/' ~ vehicle.id ~ '/edit') if vehicle else '/vehicles' }}"
-      class="col-lg-7">
+      class="col-lg-7" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
   <div class="mb-3">
@@ -44,16 +44,6 @@
              value="{{ vehicle.engine_size or '' if vehicle else '' }}">
     </div>
     <div class="col-md-3 mb-3">
-      <label class="form-label" for="fuel_unit">Bränsleenhet</label>
-      <select class="form-select" id="fuel_unit" name="fuel_unit">
-        {% for u in fuel_units %}
-        <option value="{{ u.value }}" {% if vehicle and vehicle.fuel_unit == u %}selected{% endif %}>
-          {{ fuel_unit_label(u) }}
-        </option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3 mb-3">
       <label class="form-label" for="distance_unit">Distansenhet</label>
       <select class="form-select" id="distance_unit" name="distance_unit">
         {% for u in distance_units %}
@@ -62,6 +52,44 @@
         </option>
         {% endfor %}
       </select>
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="color">Färg</label>
+      <input class="form-control form-control-color w-100" id="color" name="color" type="color"
+             value="{{ vehicle.color if vehicle and vehicle.color else '#cccccc' }}">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="default_fuel_sub_type_id">Standardbränsle</label>
+      <select class="form-select" id="default_fuel_sub_type_id" name="default_fuel_sub_type_id">
+        <option value="">- inget -</option>
+        {% for ft, subs in fuel_groups %}
+        <optgroup label="{{ ft.name }}">
+          {% for sub in subs %}
+          <option value="{{ sub.id }}"
+            {% if vehicle and vehicle.default_fuel_sub_type_id == sub.id %}selected{% endif %}>
+            {{ ft.name }} {{ sub.name }}
+          </option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+      <div class="form-text">Förväljs på nya tankningar. Bränsleenheten följer valet.</div>
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="image">Bild</label>
+      {% if vehicle and vehicle.image_filename %}
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <img src="/uploads/vehicles/{{ vehicle.image_filename }}" alt="" style="height:48px;border-radius:4px">
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="remove_image" name="remove_image" value="true">
+          <label class="form-check-label small" for="remove_image">Ta bort bild</label>
+        </div>
+      </div>
+      {% endif %}
+      <input class="form-control" id="image" name="image" type="file" accept="image/*">
     </div>
   </div>
 

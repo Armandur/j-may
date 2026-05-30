@@ -47,6 +47,8 @@ app.add_middleware(
 )
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+settings.ensure_dirs()
+app.mount("/uploads", StaticFiles(directory=str(settings.uploads_path)), name="uploads")
 
 app.include_router(pages_routes.router)
 app.include_router(auth_routes.router)

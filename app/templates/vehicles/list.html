@@ -15,8 +15,15 @@
   {% set s = stats[v.id] %}
   <div class="col-sm-6 col-lg-4">
     <a class="card text-decoration-none h-100" href="/vehicles/{{ v.id }}">
+      {% if v.image_filename %}
+      <img src="/uploads/vehicles/{{ v.image_filename }}" alt="{{ v.nickname }}"
+           class="card-img-top" style="height:140px;object-fit:cover">
+      {% endif %}
       <div class="card-body">
-        <h2 class="h5 mb-1">{{ v.nickname }}</h2>
+        <h2 class="h5 mb-1">
+          {% if v.color %}<span class="d-inline-block rounded-circle align-middle me-1" style="width:12px;height:12px;background:{{ v.color }};border:1px solid rgba(0,0,0,.2)"></span>{% endif %}
+          {{ v.nickname }}
+        </h2>
         <p class="text-muted small mb-2">
           {{ v.make or "" }} {{ v.model or "" }}
           {% if v.registration %}· {{ v.registration }}{% endif %}

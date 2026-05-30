@@ -7,13 +7,22 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    {% if vehicle.image_filename %}
+    <img src="/uploads/vehicles/{{ vehicle.image_filename }}" alt="{{ vehicle.nickname }}"
+         style="height:64px;border-radius:6px;object-fit:cover">
+    {% endif %}
   <div>
-    <h1 class="h3 mb-0">{{ vehicle.nickname }}</h1>
+    <h1 class="h3 mb-0">
+      {% if vehicle.color %}<span class="d-inline-block rounded-circle align-middle me-1" style="width:14px;height:14px;background:{{ vehicle.color }};border:1px solid rgba(0,0,0,.2)"></span>{% endif %}
+      {{ vehicle.nickname }}
+    </h1>
     <span class="text-muted small">
       {{ vehicle.make or "" }} {{ vehicle.model or "" }}
       {% if vehicle.registration %}· {{ vehicle.registration }}{% endif %}
       {% if vehicle.year_of_manufacture %}· {{ vehicle.year_of_manufacture }}{% endif %}
     </span>
+  </div>
   </div>
   <div class="btn-group">
     <a class="btn btn-primary" href="/vehicles/{{ vehicle.id }}/fillups/new">Ny tankning</a>

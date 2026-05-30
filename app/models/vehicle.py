@@ -16,8 +16,14 @@ class Vehicle(SQLModel, table=True):
     model: str | None = None
     year_of_manufacture: int | None = None
     engine_size: float | None = None
+    # Standardbränsle för bilen - förväljs på nya tankningar. Bränsleenheten
+    # härleds från grad-ens kategori när detta sätts.
+    default_fuel_sub_type_id: int | None = Field(default=None, foreign_key="fuel_sub_types.id")
     fuel_unit: FuelUnit = Field(default=FuelUnit.LITRE, sa_type=String)
     distance_unit: DistanceUnit = Field(default=DistanceUnit.KILOMETERS, sa_type=String)
+    # Fordonsfärg som hex (#rrggbb) och uppladdad bild (filnamn under uploads/vehicles/).
+    color: str | None = None
+    image_filename: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 

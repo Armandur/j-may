@@ -24,6 +24,17 @@ def active_grouped(session: Session) -> list[tuple[FuelType, list[FuelSubType]]]
     return out
 
 
+def unit_for_subtype(session: Session, sub_id: int | None):
+    """Bränsleenhet (FuelUnit) för kategorin som en grad tillhör, eller None."""
+    if not sub_id:
+        return None
+    sub = session.get(FuelSubType, sub_id)
+    if not sub:
+        return None
+    ft = session.get(FuelType, sub.fuel_type_id)
+    return ft.unit if ft else None
+
+
 def subtype_label(session: Session, sub_id: int | None) -> str | None:
     """'Bensin 95 oktan' för en grad-id, eller None."""
     if not sub_id:
