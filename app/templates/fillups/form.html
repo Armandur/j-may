@@ -242,7 +242,6 @@
       setVal("per_unit_price", d.per_unit_price);
       setVal("total_amount", d.total_amount);
       setVal("odo_reading", d.odo_reading);
-      if (d.fuel_sub_type_id && window.jmSelectFuelSub) window.jmSelectFuelSub(d.fuel_sub_type_id);
       const name = KIND_NAMES[d.kind] || "innehåll";
       showToast(
         "Avläste " + name + " - kontrollera värdena",

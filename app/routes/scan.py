@@ -9,7 +9,6 @@ from sqlmodel import Session
 
 from app.deps import get_session, require_any_session, require_auth, verify_csrf
 from app.models import User
-from app.services import fuel as fuelsvc
 from app.services import vehicles as vsvc
 from app.services import vision
 from app.templates_setup import render
@@ -42,26 +41,22 @@ def _err(msg: str, code: int = status.HTTP_400_BAD_REQUEST) -> JSONResponse:
 async def scan_auto(
     request: Request,
     image: UploadFile | None = File(None),
-    session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
     __: None = Depends(require_any_session),
 ):
     raw = await _read_image(image)
     if not raw:
         return _err("Ingen bild togs emot")
-    grade_map = fuelsvc.grade_label_map(session)
     try:
-        data = await vision.scan_auto(raw, list(grade_map.keys()))
+        data = await vision.scan_auto(raw)
     except vision.VisionError as e:
         return _err(str(e))
-    grade = data.get("fuel_grade")
     return JSONResponse(
         {
             "kind": data.get("kind", "unknown"),
             "fuel_quantity": data.get("fuel_quantity"),
             "per_unit_price": data.get("price_per_unit"),
             "total_amount": data.get("total_amount"),
-            "fuel_sub_type_id": grade_map.get(grade) if grade else None,
             "odo_reading": data.get("odo_reading"),
         }
     )

@@ -60,17 +60,12 @@ async def _run_tool(image_bytes: bytes, system: str, tool: dict, text: str) -> d
     return {}
 
 
-async def scan_auto(image_bytes: bytes, grade_labels: list[str]) -> dict:
+async def scan_auto(image_bytes: bytes) -> dict:
     """Klassificera bilden (pump/kvitto/odometer) och extrahera relevanta värden
-    i ett enda anrop. Returnerar 'kind' plus de fält som kunde läsas."""
-    grade_prop = {
-        "type": "string",
-        "description": (
-            "Bränslegrad om den syns. Använd ETT av: "
-            + ", ".join(grade_labels)
-            + ". Lämna tomt annars."
-        ),
-    }
+    i ett enda anrop. Returnerar 'kind' plus de fält som kunde läsas.
+
+    Bränslegrad/kategori läses INTE - oktantal syns sällan och tolkningen är
+    opålitlig. Användaren väljer själv (bilens standardbränsle är förvalt)."""
     tool = {
         "name": "extract_scan",
         "description": "Klassificera bilden och spara avlästa värden",
@@ -89,7 +84,6 @@ async def scan_auto(image_bytes: bytes, grade_labels: list[str]) -> dict:
                     "type": "integer",
                     "description": "Total mätarställning om instrumentpanel (ej trippmätare)",
                 },
-                **({"fuel_grade": grade_prop} if grade_labels else {}),
             },
             "required": ["kind"],
         },
