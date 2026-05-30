@@ -24,6 +24,19 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
 - **Auto-fångstens trösklar** (skärpa/rörelse i `scanner.js`) är gissade och
   otestade på riktig hårdvara - justera efter test på telefon.
 
+## Rimlighetskontroll av inmatade värden
+
+- **Varna vid orimliga värden, baserat på historik.** När en tankning/utgift
+  sparas (eller redan vid skanning), jämför mot bilens tidigare data och varna
+  mjukt om något sticker ut:
+  - **Odometer lägre än senaste** → kraftig varning (kräv bekräftelse), då det
+    nästan alltid är ett misstag eller mätarbyte.
+  - Orimlig **förbrukning** jämfört med bilens snitt (t.ex. > 2x eller < 0,3x).
+  - Utstickande **literpris** eller **mängd** (större än tankens rimliga volym).
+  - Orimligt stort **odometer-hopp** sedan förra tankningen.
+  Visa som inline-varning man kan bekräfta - blockera inte hårt (kan vara
+  legitimt: mätarbyte, släpkörning, dunktankning).
+
 ## Kvarvarande faser (se plan)
 
 - **Fas 4** - Live-kameraskanning (pump, kvitto, odometer) via Claude Vision.
