@@ -52,6 +52,7 @@
     {% block content %}{% endblock %}
   </main>
 
+  <script>window.JM_CSRF = "{{ csrf_token }}";</script>
   <script src="/static/js/bootstrap.bundle.min.js"></script>
   <script src="/static/js/htmx.min.js"></script>
   <script src="/static/js/utils.js"></script>

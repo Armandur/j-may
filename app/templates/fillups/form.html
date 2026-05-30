@@ -27,6 +27,12 @@
     </div>
   </div>
 
+  <div class="mb-2 d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-sm btn-outline-info" id="scanPumpBtn">📷 Skanna pump</button>
+    <button type="button" class="btn btn-sm btn-outline-info" id="scanReceiptBtn">📷 Skanna kvitto</button>
+    <span class="form-text align-self-center mb-0">Kontrollera alltid de avlästa värdena innan du sparar.</span>
+  </div>
+
   <div class="row">
     <div class="col-md-4 mb-3">
       <label class="form-label" for="fuel_quantity">Mängd ({{ fuel }}) *</label>
@@ -48,8 +54,11 @@
 
   <div class="mb-3">
     <label class="form-label" for="odo_reading">Mätarställning ({{ distance_unit_label(vehicle.distance_unit) }}) *</label>
-    <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
-           value="{{ fillup.odo_reading if fillup else '' }}">
+    <div class="input-group">
+      <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
+             value="{{ fillup.odo_reading if fillup else '' }}">
+      <button class="btn btn-outline-info" type="button" id="scanOdoBtn">📷 Skanna</button>
+    </div>
   </div>
 
   <div class="form-check mb-2">
@@ -143,6 +152,12 @@
     const g = groups.find((x) => x.subs.some((s) => String(s.id) === String(preselect)));
     if (g) { catSel.value = g.id; fillGrades(g.id, preselect); }
   }
+
+  // Låt skanningen välja grad programmatiskt.
+  window.jmSelectFuelSub = function (subId) {
+    const g = groups.find((x) => x.subs.some((s) => String(s.id) === String(subId)));
+    if (g) { catSel.value = g.id; fillGrades(g.id, subId); }
+  };
 })();
 </script>
 <script src="/static/js/stations.js"></script>
@@ -204,6 +219,40 @@
     sel.appendChild(o);
     showToast("Station tillagd och vald", "success");
     newStatus.textContent = "Sparad och vald.";
+  });
+})();
+</script>
+<script src="/static/js/scanner.js"></script>
+<script>
+(function () {
+  function setVal(id, v) {
+    if (v !== null && v !== undefined && v !== "") document.getElementById(id).value = v;
+  }
+
+  document.getElementById("scanPumpBtn").addEventListener("click", () => {
+    jmScan("/scan/pump", (d) => {
+      setVal("fuel_quantity", d.fuel_quantity);
+      setVal("per_unit_price", d.per_unit_price);
+      setVal("total_amount", d.total_amount);
+      if (d.fuel_sub_type_id && window.jmSelectFuelSub) window.jmSelectFuelSub(d.fuel_sub_type_id);
+      showToast("Pump avläst - kontrollera värdena", "success");
+    });
+  });
+
+  document.getElementById("scanReceiptBtn").addEventListener("click", () => {
+    jmScan("/scan/receipt", (d) => {
+      setVal("total_amount", d.total_amount);
+      setVal("fuel_quantity", d.fuel_quantity);
+      setVal("per_unit_price", d.per_unit_price);
+      showToast("Kvitto avläst - kontrollera värdena", "success");
+    });
+  });
+
+  document.getElementById("scanOdoBtn").addEventListener("click", () => {
+    jmScan("/scan/odometer", (d) => {
+      setVal("odo_reading", d.odo_reading);
+      showToast("Mätarställning avläst - kontrollera värdet", "success");
+    });
   });
 })();
 </script>

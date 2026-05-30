@@ -17,6 +17,7 @@ from app.routes import expenses as expenses_routes
 from app.routes import fillups as fillups_routes
 from app.routes import pages as pages_routes
 from app.routes import profile as profile_routes
+from app.routes import scan as scan_routes
 from app.routes import stations as stations_routes
 from app.routes import vehicles as vehicles_routes
 from app.routes.admin import fuel_types as admin_fuel_types_routes
@@ -59,6 +60,7 @@ app.include_router(vehicles_routes.router)
 app.include_router(fillups_routes.router)
 app.include_router(expenses_routes.router)
 app.include_router(stations_routes.router)
+app.include_router(scan_routes.router)
 app.include_router(profile_routes.router)
 app.include_router(admin_users_routes.router)
 app.include_router(admin_fuel_types_routes.router)

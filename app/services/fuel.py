@@ -36,6 +36,16 @@ def active_grouped_json(session: Session) -> list[dict]:
     ]
 
 
+def grade_label_map(session: Session) -> dict[str, int]:
+    """{'Bensin 95 oktan': sub_id, ...} för aktiva grader - används för att
+    mappa Visions valda grad tillbaka till en fuel_sub_type_id."""
+    out: dict[str, int] = {}
+    for ft, subs in active_grouped(session):
+        for s in subs:
+            out[f"{ft.name} {s.name}"] = s.id
+    return out
+
+
 def unit_for_subtype(session: Session, sub_id: int | None):
     """Bränsleenhet (FuelUnit) för kategorin som en grad tillhör, eller None."""
     if not sub_id:
