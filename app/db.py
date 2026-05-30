@@ -14,6 +14,7 @@ from app.models import (  # noqa: F401
     FillingStation,
     FuelSubType,
     FuelType,
+    StationChain,
     User,
     UserVehicle,
     Vehicle,
@@ -69,6 +70,9 @@ def _ensure_column_guards() -> None:
         ],
         "fillups": [
             ("filling_station_id", "INTEGER REFERENCES filling_stations(id)"),
+        ],
+        "filling_stations": [
+            ("chain_id", "INTEGER REFERENCES station_chains(id)"),
         ],
     }
 

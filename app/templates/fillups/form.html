@@ -64,13 +64,14 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label" for="filling_station_id">Mack</label>
+    <label class="form-label" for="filling_station_id">Station</label>
     <div class="input-group">
       <select class="form-select" id="filling_station_id" name="filling_station_id">
         <option value="">- ingen -</option>
         {% for s in stations %}
+        {% set clabel = chain_names.get(s.chain_id) or s.brand %}
         <option value="{{ s.id }}" {% if fillup and fillup.filling_station_id == s.id %}selected{% endif %}>
-          {{ s.name }}{% if s.brand %} ({{ s.brand }}){% endif %}
+          {{ s.name }}{% if clabel %} ({{ clabel }}){% endif %}
         </option>
         {% endfor %}
       </select>
@@ -78,15 +79,20 @@
     </div>
     <div class="form-text" id="stationStatus"></div>
     <button class="btn btn-sm btn-outline-secondary mt-2" type="button"
-            data-bs-toggle="collapse" data-bs-target="#newStation">Lägg till ny mack här</button>
+            data-bs-toggle="collapse" data-bs-target="#newStation">Lägg till ny station här</button>
     <div class="collapse mt-2" id="newStation">
       <div class="row g-2 align-items-end">
         <div class="col-sm-5"><input class="form-control form-control-sm" id="newName" placeholder="Namn"></div>
-        <div class="col-sm-3"><input class="form-control form-control-sm" id="newBrand" placeholder="Märke (valfritt)"></div>
+        <div class="col-sm-3">
+          <select class="form-select form-select-sm" id="newChain">
+            <option value="">- kedja -</option>
+            {% for ch in chains %}<option value="{{ ch.id }}">{{ ch.name }}</option>{% endfor %}
+          </select>
+        </div>
         <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100" type="button" id="newLocBtn">Min plats</button></div>
         <div class="col-sm-2"><button class="btn btn-sm btn-primary w-100" type="button" id="newSaveBtn" disabled>Spara</button></div>
       </div>
-      <div class="form-text" id="newStatus">Hämta din plats för att spara macken.</div>
+      <div class="form-text" id="newStatus">Hämta din plats för att spara stationen.</div>
     </div>
   </div>
 
@@ -159,7 +165,7 @@
       list.forEach((s) => {
         const o = document.createElement("option");
         o.value = s.id;
-        o.textContent = `${s.name}${s.brand ? " (" + s.brand + ")" : ""} - ${jmFormatDistance(s.distance_m)}`;
+        o.textContent = `${s.name}${s.chain ? " (" + s.chain + ")" : ""} - ${jmFormatDistance(s.distance_m)}`;
         sel.appendChild(o);
       });
       sel.value = String(list[0].id);
@@ -183,20 +189,20 @@
     if (newLat == null) { showToast("Hämta plats först", "danger"); return; }
     const fd = new FormData();
     fd.append("name", name);
-    fd.append("brand", document.getElementById("newBrand").value);
+    fd.append("chain_id", document.getElementById("newChain").value);
     fd.append("latitude", newLat);
     fd.append("longitude", newLon);
     fd.append("ajax", "1");
     fd.append("csrf_token", csrf);
     const res = await fetch("/stations", { method: "POST", body: fd });
-    if (!res.ok) { showToast("Kunde inte spara macken", "danger"); return; }
+    if (!res.ok) { showToast("Kunde inte spara stationen", "danger"); return; }
     const s = await res.json();
     const o = document.createElement("option");
     o.value = s.id;
-    o.textContent = `${s.name}${s.brand ? " (" + s.brand + ")" : ""}`;
+    o.textContent = `${s.name}${s.chain ? " (" + s.chain + ")" : ""}`;
     o.selected = true;
     sel.appendChild(o);
-    showToast("Mack tillagd och vald", "success");
+    showToast("Station tillagd och vald", "success");
     newStatus.textContent = "Sparad och vald.";
   });
 })();

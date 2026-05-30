@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlmodel import Session, select
 
 from app.deps import get_session, require_auth, verify_csrf
-from app.models import Fillup, FillingStation, User
+from app.models import Fillup, FillingStation, StationChain, User
 from app.services import stations as ssvc
 from app.templates_setup import flash, render
 
@@ -17,15 +17,20 @@ async def list_stations(
     session: Session = Depends(get_session),
 ):
     stations = ssvc.all_stations(session)
-    usage = {
-        s.id: session.exec(
-            select(Fillup).where(Fillup.filling_station_id == s.id)
-        ).all()
+    counts = {
+        s.id: len(session.exec(select(Fillup).where(Fillup.filling_station_id == s.id)).all())
         for s in stations
     }
-    counts = {sid: len(rows) for sid, rows in usage.items()}
     return render(
-        request, "stations/list.html", {"stations": stations, "counts": counts}, user=user
+        request,
+        "stations/list.html",
+        {
+            "stations": stations,
+            "counts": counts,
+            "chains": ssvc.all_chains(session),
+            "chain_names": ssvc.chain_names(session),
+        },
+        user=user,
     )
 
 
@@ -36,14 +41,14 @@ async def stations_nearby(
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
 ):
-    """JSON med närmaste mackar - används av tankningsformuläret."""
+    """JSON med närmaste stationer - används av tankningsformuläret."""
     ranked = ssvc.nearby(session, lat, lon)
     return JSONResponse(
         [
             {
                 "id": s.id,
                 "name": s.name,
-                "brand": s.brand,
+                "chain": ssvc.station_chain_label(session, s),
                 "distance_m": round(dist),
             }
             for s, dist in ranked
@@ -57,7 +62,7 @@ async def create_station(
     name: str = Form(...),
     latitude: float = Form(...),
     longitude: float = Form(...),
-    brand: str = Form(""),
+    chain_id: str = Form(""),
     ajax: str = Form(""),
     user: User = Depends(require_auth),
     session: Session = Depends(get_session),
@@ -68,14 +73,56 @@ async def create_station(
         name=name,
         latitude=latitude,
         longitude=longitude,
-        brand=brand,
+        chain_id=int(chain_id) if chain_id else None,
         created_by=user.id,
     )
     if ajax:
         return JSONResponse(
-            {"id": station.id, "name": station.name, "brand": station.brand}
+            {
+                "id": station.id,
+                "name": station.name,
+                "chain": ssvc.station_chain_label(session, station),
+            }
         )
-    flash(request, f"Macken {station.name} tillagd", "success")
+    flash(request, f"Stationen {station.name} tillagd", "success")
+    return RedirectResponse("/stations", status_code=302)
+
+
+@router.post("/stations/chains")
+async def create_chain(
+    request: Request,
+    name: str = Form(...),
+    user: User = Depends(require_auth),
+    session: Session = Depends(get_session),
+    _: None = Depends(verify_csrf),
+):
+    chain = ssvc.create_chain(session, name)
+    if chain:
+        flash(request, f"Kedjan {chain.name} tillagd", "success")
+    else:
+        flash(request, "Kedjan finns redan eller saknar namn", "danger")
+    return RedirectResponse("/stations", status_code=302)
+
+
+@router.post("/stations/chains/{chain_id}/delete")
+async def delete_chain(
+    request: Request,
+    chain_id: int,
+    user: User = Depends(require_auth),
+    session: Session = Depends(get_session),
+    _: None = Depends(verify_csrf),
+):
+    chain = session.get(StationChain, chain_id)
+    if not chain:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Kedjan finns inte")
+    for s in session.exec(
+        select(FillingStation).where(FillingStation.chain_id == chain_id)
+    ).all():
+        s.chain_id = None
+        session.add(s)
+    session.delete(chain)
+    session.commit()
+    flash(request, "Kedjan borttagen", "success")
     return RedirectResponse("/stations", status_code=302)
 
 
@@ -89,7 +136,7 @@ async def delete_station(
 ):
     station = session.get(FillingStation, station_id)
     if not station:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Macken finns inte")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Stationen finns inte")
     # Lossa kopplingen från tankningar men behåll historiken.
     for f in session.exec(
         select(Fillup).where(Fillup.filling_station_id == station_id)
@@ -98,5 +145,5 @@ async def delete_station(
         session.add(f)
     session.delete(station)
     session.commit()
-    flash(request, "Macken borttagen", "success")
+    flash(request, "Stationen borttagen", "success")
     return RedirectResponse("/stations", status_code=302)

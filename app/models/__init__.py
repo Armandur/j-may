@@ -2,6 +2,7 @@ from app.models.expense import Expense
 from app.models.fillup import Fillup
 from app.models.filling_station import FillingStation
 from app.models.fuel_type import FuelSubType, FuelType
+from app.models.station_chain import StationChain
 from app.models.user import User
 from app.models.vehicle import UserVehicle, Vehicle
 
@@ -11,6 +12,7 @@ __all__ = [
     "FillingStation",
     "FuelSubType",
     "FuelType",
+    "StationChain",
     "User",
     "UserVehicle",
     "Vehicle",

@@ -7,7 +7,7 @@ import math
 
 from sqlmodel import Session, select
 
-from app.models import FillingStation
+from app.models import FillingStation, StationChain
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -42,17 +42,45 @@ def create_station(
     name: str,
     latitude: float,
     longitude: float,
-    brand: str | None = None,
+    chain_id: int | None = None,
     created_by: int | None = None,
 ) -> FillingStation:
     station = FillingStation(
         name=name.strip(),
         latitude=latitude,
         longitude=longitude,
-        brand=(brand or "").strip() or None,
+        chain_id=chain_id,
         created_by=created_by,
     )
     session.add(station)
     session.commit()
     session.refresh(station)
     return station
+
+
+def all_chains(session: Session) -> list[StationChain]:
+    return list(session.exec(select(StationChain).order_by(StationChain.name)).all())
+
+
+def chain_names(session: Session) -> dict[int, str]:
+    return {ch.id: ch.name for ch in session.exec(select(StationChain)).all()}
+
+
+def station_chain_label(session: Session, station: FillingStation) -> str | None:
+    """Kedjenamn för en station, med fritext-brand som fallback."""
+    if station.chain_id:
+        ch = session.get(StationChain, station.chain_id)
+        if ch:
+            return ch.name
+    return station.brand
+
+
+def create_chain(session: Session, name: str) -> StationChain | None:
+    name = name.strip()
+    if not name or session.exec(select(StationChain).where(StationChain.name == name)).first():
+        return None
+    chain = StationChain(name=name)
+    session.add(chain)
+    session.commit()
+    session.refresh(chain)
+    return chain

@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Mackar - James May{% endblock %}
+{% block title %}Stationer - James May{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-3">Bensinmackar</h1>
-<p class="text-muted">Mackar du sparat. När du tankar väljs närmaste mack automatiskt
+<h1 class="h3 mb-3">Stationer</h1>
+<p class="text-muted">Stationer du sparat. När du tankar väljs närmaste station automatiskt
 utifrån din position.</p>
 
 {% if not stations %}
-<p class="text-muted fst-italic">Inga mackar sparade än. Lägg till en nedan när du står vid den.</p>
+<p class="text-muted fst-italic">Inga stationer sparade än. Lägg till en nedan när du står vid den.</p>
 {% else %}
 <div class="table-responsive mb-4">
   <table class="table table-sm align-middle">
-    <thead><tr><th>Namn</th><th>Märke</th><th>Position</th><th>Tankningar</th><th></th></tr></thead>
+    <thead><tr><th>Namn</th><th>Kedja</th><th>Position</th><th>Tankningar</th><th></th></tr></thead>
     <tbody>
       {% for s in stations %}
       <tr>
         <td>{{ s.name }}</td>
-        <td>{{ s.brand or "-" }}</td>
+        <td>{{ chain_names.get(s.chain_id) or s.brand or "-" }}</td>
         <td class="small">
           <a href="https://www.openstreetmap.org/?mlat={{ s.latitude }}&mlon={{ s.longitude }}#map=17/{{ s.latitude }}/{{ s.longitude }}"
              target="_blank" rel="noopener">{{ "%.5f"|format(s.latitude) }}, {{ "%.5f"|format(s.longitude) }}</a>
@@ -24,7 +24,7 @@ utifrån din position.</p>
         <td>{{ counts[s.id] }}</td>
         <td class="text-end">
           <form method="post" action="/stations/{{ s.id }}/delete" class="d-inline"
-                onsubmit="return confirm('Ta bort macken? Tankningar behålls men tappar kopplingen.');">
+                onsubmit="return confirm('Ta bort stationen? Tankningar behålls men tappar kopplingen.');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="btn btn-sm btn-outline-danger" type="submit">Ta bort</button>
           </form>
@@ -36,32 +36,70 @@ utifrån din position.</p>
 </div>
 {% endif %}
 
-<div class="card col-lg-7">
-  <div class="card-body">
-    <h2 class="h5">Lägg till mack</h2>
-    <p class="text-muted small">Stå vid macken och hämta din position.</p>
-    <form method="post" action="/stations" class="row g-2 align-items-end">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" id="lat" name="latitude" required>
-      <input type="hidden" id="lon" name="longitude" required>
-      <div class="col-sm-5">
-        <label class="form-label small mb-0" for="name">Namn</label>
-        <input class="form-control" id="name" name="name" placeholder="t.ex. Circle K Storgatan" required>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Lägg till station</h2>
+        <p class="text-muted small">Stå vid stationen och hämta din position.</p>
+        <form method="post" action="/stations" class="row g-2 align-items-end">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" id="lat" name="latitude" required>
+          <input type="hidden" id="lon" name="longitude" required>
+          <div class="col-sm-6">
+            <label class="form-label small mb-0" for="name">Namn</label>
+            <input class="form-control" id="name" name="name" placeholder="t.ex. Gulf Härnösand" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label small mb-0" for="chain_id">Kedja</label>
+            <select class="form-select" id="chain_id" name="chain_id">
+              <option value="">- ingen -</option>
+              {% for ch in chains %}
+              <option value="{{ ch.id }}">{{ ch.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <button class="btn btn-outline-primary w-100" type="button" id="locBtn">Använd min plats</button>
+          </div>
+          <div class="col-12">
+            <span id="locStatus" class="small text-muted">Ingen position hämtad än.</span>
+          </div>
+          <div class="col-12">
+            <button class="btn btn-primary" type="submit" id="saveBtn" disabled>Spara station</button>
+          </div>
+        </form>
       </div>
-      <div class="col-sm-3">
-        <label class="form-label small mb-0" for="brand">Märke (valfritt)</label>
-        <input class="form-control" id="brand" name="brand" placeholder="Circle K">
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Kedjor</h2>
+        {% if chains %}
+        <ul class="list-group mb-3">
+          {% for ch in chains %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            {{ ch.name }}
+            <form method="post" action="/stations/chains/{{ ch.id }}/delete" class="d-inline"
+                  onsubmit="return confirm('Ta bort kedjan? Stationer behålls men tappar kedjan.');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted small fst-italic">Inga kedjor än.</p>
+        {% endif %}
+        <form method="post" action="/stations/chains" class="input-group">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input class="form-control" name="name" placeholder="Ny kedja, t.ex. Gulf" required>
+          <button class="btn btn-outline-primary" type="submit">Lägg till</button>
+        </form>
       </div>
-      <div class="col-sm-4">
-        <button class="btn btn-outline-primary w-100" type="button" id="locBtn">Använd min plats</button>
-      </div>
-      <div class="col-12">
-        <span id="locStatus" class="small text-muted">Ingen position hämtad än.</span>
-      </div>
-      <div class="col-12">
-        <button class="btn btn-primary" type="submit" id="saveBtn" disabled>Spara mack</button>
-      </div>
-    </form>
+    </div>
   </div>
 </div>
 {% endblock %}
