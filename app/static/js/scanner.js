@@ -12,11 +12,13 @@
 
 const JM_SAMPLE_MS = 150;
 const JM_WINDOW = 20; // stickprov i glidande fönster (~3 s)
-const JM_MIN_SAMPLES = 8; // uppvärmning innan lås tillåts
-const JM_STABLE_K = 2.0; // rörelse < golv * K (+ epsilon)
-const JM_STABLE_EPS = 1.5;
-const JM_SHARP_FRAC = 0.85; // skärpa >= topp * frac
-const JM_HOLD = 5; // antal bra stickprov i rad för lås
+const JM_MIN_SAMPLES = 6; // uppvärmning innan lås tillåts
+// Generösa värden så man inte behöver hålla helt stilla - ett kort, någorlunda
+// stadigt ögonblick räcker.
+const JM_STABLE_K = 4.0; // rörelse < golv * K (+ epsilon)
+const JM_STABLE_EPS = 4.0;
+const JM_SHARP_FRAC = 0.78; // skärpa >= topp * frac
+const JM_HOLD = 2; // antal bra stickprov i rad för lås (~300 ms)
 
 function jmLaplacianVar(gray, w, h) {
   let sum = 0, sumSq = 0, n = 0;
