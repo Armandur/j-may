@@ -19,5 +19,5 @@ async def index(
     datasets = []
     if user:
         vehicles = vsvc.vehicles_for_user(session, user)
-        datasets = chartsvc.consumption_datasets(session, vehicles)
+        datasets = chartsvc.consumption_datasets(session, vehicles, user.consumption_unit)
     return render(request, "index.html", {"consumption_datasets": datasets}, user=user)

@@ -31,7 +31,7 @@
         <ul class="list-unstyled small mb-0">
           <li>Mätarställning: {{ s.latest_odo if s.latest_odo is not none else "-" }} {{ distance_unit_label(v.distance_unit) }}</li>
           <li>Snittförbrukning:
-            {% if s.avg_consumption %}{{ "%.1f"|format(s.avg_consumption) }} {{ fuel_unit_label(v.fuel_unit) }}/100{{ distance_unit_label(v.distance_unit) }}{% else %}-{% endif %}
+            {% if s.avg_consumption %}{{ fmt_consumption(s.avg_consumption, user.consumption_unit) }} {{ consumption_label(v.fuel_unit, v.distance_unit, user.consumption_unit) }}{% else %}-{% endif %}
           </li>
           <li>Total kostnad: {{ "%.0f"|format(s.total_cost) }} kr</li>
         </ul>

@@ -4,6 +4,7 @@
 
 {% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
 {% set dist = distance_unit_label(vehicle.distance_unit) %}
+{% set clabel = consumption_label(vehicle.fuel_unit, vehicle.distance_unit, user.consumption_unit) %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -37,7 +38,7 @@
         <td class="text-end">{{ "%.2f"|format(f.per_unit_price) }}</td>
         <td class="text-end">{{ "%.0f"|format(f.total_amount) }} kr</td>
         <td class="text-end">
-          {% if consumptions.get(f.id) %}{{ "%.1f"|format(consumptions[f.id]) }}{% else %}-{% endif %}
+          {% if consumptions.get(f.id) %}{{ fmt_consumption(consumptions[f.id], user.consumption_unit) }}{% else %}-{% endif %}
         </td>
         <td class="text-end"><a href="/fillups/{{ f.id }}/edit" class="btn btn-sm btn-outline-secondary">Ändra</a></td>
         <td class="text-end">
@@ -52,6 +53,6 @@
     </tbody>
   </table>
 </div>
-<p class="form-text">Förbrukning anges som {{ fuel }}/100{{ dist }} och visas bara för fulltankningar i giltiga intervall.</p>
+<p class="form-text">Förbrukning anges som {{ clabel }} och visas bara för fulltankningar i giltiga intervall.</p>
 {% endif %}
 {% endblock %}

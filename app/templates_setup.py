@@ -26,6 +26,11 @@ def distance_unit_label(unit) -> str:
 templates.env.globals["fuel_unit_label"] = fuel_unit_label
 templates.env.globals["distance_unit_label"] = distance_unit_label
 
+from app.services.units import consumption_label, fmt_consumption  # noqa: E402
+
+templates.env.globals["fmt_consumption"] = fmt_consumption
+templates.env.globals["consumption_label"] = consumption_label
+
 
 def render(
     request: Request,

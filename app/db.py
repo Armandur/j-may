@@ -63,6 +63,9 @@ def _ensure_column_guards() -> None:
             ("color", "VARCHAR"),
             ("image_filename", "VARCHAR"),
         ],
+        "users": [
+            ("consumption_unit", "VARCHAR DEFAULT 'l_per_mil'"),
+        ],
     }
 
     with engine.begin() as conn:

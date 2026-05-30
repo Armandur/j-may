@@ -148,7 +148,9 @@ async def vehicle_detail(
             "recent_expenses": recent_expenses,
             "members": members,
             "is_owner": vsvc.user_is_owner(session, user, vehicle_id),
-            "consumption_points": chartsvc.consumption_points(session, vehicle_id),
+            "consumption_points": chartsvc.consumption_points(
+                session, vehicle_id, user.consumption_unit
+            ),
             "price_points": chartsvc.price_points(session, vehicle_id),
             "monthly": chartsvc.monthly_costs(session, vehicle_id),
         },

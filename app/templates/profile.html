@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Inställningar - James May{% endblock %}
+
+{% set cu_labels = {"l_per_100km": "Liter per 100 km (l/100km)", "l_per_mil": "Liter per mil (l/mil, svensk standard)"} %}
+
+{% block content %}
+<h1 class="h3 mb-3">Inställningar</h1>
+
+<form method="post" action="/profile" class="col-lg-6">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="consumption_unit">Visa förbrukning som</label>
+    <select class="form-select" id="consumption_unit" name="consumption_unit">
+      {% for u in consumption_units %}
+      <option value="{{ u.value }}" {% if user.consumption_unit == u %}selected{% endif %}>
+        {{ cu_labels.get(u.value, u.value) }}
+      </option>
+      {% endfor %}
+    </select>
+    <div class="form-text">Påverkar bara visning - mätarställning lagras alltid i km.</div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="distance_unit">Distansenhet (nya bilar)</label>
+    <select class="form-select" id="distance_unit" name="distance_unit">
+      {% for u in distance_units %}
+      <option value="{{ u.value }}" {% if user.distance_unit == u %}selected{% endif %}>
+        {{ distance_unit_label(u) }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="currency">Valuta</label>
+    <input class="form-control" id="currency" name="currency" value="{{ user.currency }}" style="max-width:8rem">
+  </div>
+
+  <button class="btn btn-primary" type="submit">Spara</button>
+  <a class="btn btn-outline-secondary" href="/change-password">Byt lösenord</a>
+</form>
+{% endblock %}

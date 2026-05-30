@@ -6,7 +6,9 @@ x-axeln formateras till datum i klienten."""
 from sqlmodel import Session, select
 
 from app.models import Expense, Fillup, Vehicle
+from app.models.enums import ConsumptionUnit
 from app.services.stats import _consumption_per_fillup
+from app.services.units import consumption_factor
 
 # Palett som fallback när bilen saknar egen färg.
 _PALETTE = ["#0d6efd", "#dc3545", "#198754", "#fd7e14", "#6f42c1", "#20c997", "#d63384"]
@@ -16,16 +18,22 @@ def _epoch_ms(dt) -> int:
     return int(dt.timestamp() * 1000)
 
 
-def consumption_points(session: Session, vehicle_id: int) -> list[dict]:
-    """[{x: epoch_ms, y: förbrukning}] för tankningar med beräknad förbrukning."""
+def consumption_points(
+    session: Session, vehicle_id: int, unit=ConsumptionUnit.L_PER_100KM
+) -> list[dict]:
+    """[{x: epoch_ms, y: förbrukning}] för tankningar med beräknad förbrukning,
+    skalad till angiven visningsenhet."""
     fillups = list(
         session.exec(
             select(Fillup).where(Fillup.vehicle_id == vehicle_id).order_by(Fillup.odo_reading)
         ).all()
     )
     cons = _consumption_per_fillup(fillups)
+    factor = consumption_factor(unit)
     points = [
-        {"x": _epoch_ms(f.date), "y": round(cons[f.id], 2)} for f in fillups if f.id in cons
+        {"x": _epoch_ms(f.date), "y": round(cons[f.id] / factor, 3)}
+        for f in fillups
+        if f.id in cons
     ]
     points.sort(key=lambda p: p["x"])
     return points
@@ -65,12 +73,14 @@ def monthly_costs(session: Session, vehicle_id: int) -> dict:
     }
 
 
-def consumption_datasets(session: Session, vehicles: list[Vehicle]) -> list[dict]:
+def consumption_datasets(
+    session: Session, vehicles: list[Vehicle], unit=ConsumptionUnit.L_PER_100KM
+) -> list[dict]:
     """En dataset per bil för det generella diagrammet på startsidan.
     Bara bilar med minst en beräknad förbrukningspunkt tas med."""
     datasets = []
     for i, v in enumerate(vehicles):
-        points = consumption_points(session, v.id)
+        points = consumption_points(session, v.id, unit)
         if not points:
             continue
         color = v.color or _PALETTE[i % len(_PALETTE)]

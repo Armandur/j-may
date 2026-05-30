@@ -4,6 +4,7 @@
 
 {% set dist = distance_unit_label(vehicle.distance_unit) %}
 {% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
+{% set clabel = consumption_label(vehicle.fuel_unit, vehicle.distance_unit, user.consumption_unit) %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -41,7 +42,7 @@
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
     <div class="text-muted small">Snittförbrukning</div>
     <div class="h5 mb-0">
-      {% if stats.avg_consumption %}{{ "%.1f"|format(stats.avg_consumption) }} {{ fuel }}/100{{ dist }}{% else %}-{% endif %}
+      {% if stats.avg_consumption %}{{ fmt_consumption(stats.avg_consumption, user.consumption_unit) }} {{ clabel }}{% else %}-{% endif %}
     </div>
   </div></div></div>
   <div class="col-6 col-md-3"><div class="card"><div class="card-body">
@@ -58,7 +59,7 @@
 <div class="row g-3 mb-4">
   {% if consumption_points %}
   <div class="col-lg-6"><div class="card"><div class="card-body">
-    <h2 class="h6">Förbrukning ({{ fuel }}/100{{ dist }})</h2>
+    <h2 class="h6">Förbrukning ({{ clabel }})</h2>
     <div style="position:relative;height:260px"><canvas id="consChart"></canvas></div>
   </div></div></div>
   {% endif %}
@@ -172,7 +173,7 @@
 jmLineChart("consChart", [{
   label: "Förbrukning", data: {{ consumption_points|tojson }},
   borderColor: "{{ vehicle.color or '#0d6efd' }}", backgroundColor: "{{ vehicle.color or '#0d6efd' }}", tension: 0.2
-}], {yLabel: "{{ fuel }}/100{{ dist }}"});
+}], {yLabel: "{{ clabel }}"});
 {% endif %}
 {% if price_points %}
 jmLineChart("priceChart", [{
