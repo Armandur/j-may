@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Utgifter - {{ vehicle.nickname }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0">Utgifter - {{ vehicle.nickname }}</h1>
+  <div class="btn-group">
+    <a class="btn btn-primary" href="/vehicles/{{ vehicle.id }}/expenses/new">Ny utgift</a>
+    <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}">Tillbaka</a>
+  </div>
+</div>
+
+{% if not expenses %}
+<p class="text-muted fst-italic">Inga utgifter än.</p>
+{% else %}
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr><th>Datum</th><th>Typ</th><th>Mätarst.</th><th class="text-end">Belopp</th><th>Kommentar</th><th></th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for e in expenses %}
+      <tr>
+        <td>{{ e.date.strftime("%Y-%m-%d") }} {{ ui.source_badge(e.source) }}</td>
+        <td>{{ e.expense_type }}</td>
+        <td>{{ e.odo_reading if e.odo_reading is not none else "-" }}</td>
+        <td class="text-end">{{ "%.0f"|format(e.amount) }} kr</td>
+        <td class="small text-muted">{{ e.comments or "" }}</td>
+        <td class="text-end"><a href="/expenses/{{ e.id }}/edit" class="btn btn-sm btn-outline-secondary">Ändra</a></td>
+        <td class="text-end">
+          <form method="post" action="/expenses/{{ e.id }}/delete" class="d-inline"
+                onsubmit="return confirm('Ta bort utgiften?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

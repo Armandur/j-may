@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ "Redigera tankning" if fillup else "Ny tankning" }} - {{ vehicle.nickname }}{% endblock %}
+
+{% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ "Redigera tankning" if fillup else "Ny tankning" }} - {{ vehicle.nickname }}</h1>
+
+<form method="post"
+      action="{{ ('/fillups/' ~ fillup.id ~ '/edit') if fillup else ('/vehicles/' ~ vehicle.id ~ '/fillups') }}"
+      class="col-lg-7">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="date">Datum</label>
+      <input class="form-control" id="date" name="date" type="datetime-local"
+             value="{{ today }}">
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="fuel_sub_type_id">Bränsle</label>
+      <select class="form-select" id="fuel_sub_type_id" name="fuel_sub_type_id">
+        <option value="">- välj -</option>
+        {% for ft, subs in fuel_groups %}
+        <optgroup label="{{ ft.name }}">
+          {% for sub in subs %}
+          <option value="{{ sub.id }}"
+            {% if fillup and fillup.fuel_sub_type_id == sub.id %}selected{% endif %}>
+            {{ ft.name }} {{ sub.name }}
+          </option>
+          {% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-4 mb-3">
+      <label class="form-label" for="fuel_quantity">Mängd ({{ fuel }}) *</label>
+      <input class="form-control" id="fuel_quantity" name="fuel_quantity" type="number" step="0.01" required
+             value="{{ fillup.fuel_quantity if fillup else '' }}">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label class="form-label" for="per_unit_price">Pris per {{ fuel }}</label>
+      <input class="form-control" id="per_unit_price" name="per_unit_price" type="number" step="0.001"
+             value="{{ fillup.per_unit_price if fillup else '' }}">
+    </div>
+    <div class="col-md-4 mb-3">
+      <label class="form-label" for="total_amount">Totalbelopp (kr)</label>
+      <input class="form-control" id="total_amount" name="total_amount" type="number" step="0.01"
+             value="{{ fillup.total_amount if fillup else '' }}">
+    </div>
+  </div>
+  <p class="form-text mt-0">Ange två av mängd/pris/total - det tredje räknas ut automatiskt.</p>
+
+  <div class="mb-3">
+    <label class="form-label" for="odo_reading">Mätarställning ({{ distance_unit_label(vehicle.distance_unit) }}) *</label>
+    <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
+           value="{{ fillup.odo_reading if fillup else '' }}">
+  </div>
+
+  <div class="form-check mb-2">
+    <input class="form-check-input" type="checkbox" id="is_tank_full" name="is_tank_full" value="true"
+           {% if not fillup or fillup.is_tank_full %}checked{% endif %}>
+    <label class="form-check-label" for="is_tank_full">Full tank</label>
+  </div>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="has_missed_fillup" name="has_missed_fillup" value="true"
+           {% if fillup and fillup.has_missed_fillup %}checked{% endif %}>
+    <label class="form-check-label" for="has_missed_fillup">Missade en tankning innan denna</label>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="comments">Kommentar</label>
+    <textarea class="form-control" id="comments" name="comments" rows="2">{{ fillup.comments or '' if fillup else '' }}</textarea>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Spara</button>
+    <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}/fillups">Avbryt</a>
+  </div>
+</form>
+{% endblock %}

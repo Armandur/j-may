@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Admin - användare{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Användare</h1>
+
+<div class="table-responsive mb-4">
+  <table class="table table-sm align-middle">
+    <thead><tr><th>Användarnamn</th><th>Roll</th><th>Senast inloggad</th><th>Åtgärder</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.username }}{% if u.must_change_password %} <span class="badge bg-warning text-dark">byter lösenord</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/admin/users/{{ u.id }}/role" class="d-flex gap-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="role" class="form-select form-select-sm" style="width:auto">
+              <option value="user" {% if u.role.value == "user" %}selected{% endif %}>user</option>
+              <option value="admin" {% if u.role.value == "admin" %}selected{% endif %}>admin</option>
+            </select>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Spara</button>
+          </form>
+        </td>
+        <td class="small text-muted">{{ u.last_login_at.strftime("%Y-%m-%d %H:%M") if u.last_login_at else "-" }}</td>
+        <td>
+          <form method="post" action="/admin/users/{{ u.id }}/reset-password" class="d-flex gap-1"
+                onsubmit="return confirm('Återställ lösenord för {{ u.username }}?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input class="form-control form-control-sm" name="password" placeholder="Nytt lösenord" required style="width:auto">
+            <button class="btn btn-sm btn-outline-warning" type="submit">Återställ</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card col-lg-6">
+  <div class="card-body">
+    <h2 class="h5">Ny användare</h2>
+    <form method="post" action="/admin/users">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="mb-2">
+        <label class="form-label" for="username">Användarnamn</label>
+        <input class="form-control" id="username" name="username" required>
+      </div>
+      <div class="mb-2">
+        <label class="form-label" for="password">Tillfälligt lösenord</label>
+        <input class="form-control" id="password" name="password" required>
+        <div class="form-text">Användaren tvingas byta vid första inloggning.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="role">Roll</label>
+        <select class="form-select" id="role" name="role">
+          <option value="user">user</option>
+          <option value="admin">admin</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" type="submit">Skapa</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

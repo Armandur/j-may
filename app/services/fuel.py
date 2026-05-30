@@ -1,0 +1,35 @@
+"""Hjälpare för bränsletyper/grader till formulär och Vision-schema."""
+
+from sqlmodel import Session, select
+
+from app.models import FuelSubType, FuelType
+
+
+def active_grouped(session: Session) -> list[tuple[FuelType, list[FuelSubType]]]:
+    """Aktiva kategorier med sina aktiva grader, sorterade. Tomma kategorier
+    utelämnas."""
+    types = session.exec(
+        select(FuelType).where(FuelType.is_active).order_by(FuelType.sort_order, FuelType.name)
+    ).all()
+    out: list[tuple[FuelType, list[FuelSubType]]] = []
+    for ft in types:
+        subs = session.exec(
+            select(FuelSubType)
+            .where(FuelSubType.fuel_type_id == ft.id)
+            .where(FuelSubType.is_active)
+            .order_by(FuelSubType.sort_order, FuelSubType.name)
+        ).all()
+        if subs:
+            out.append((ft, list(subs)))
+    return out
+
+
+def subtype_label(session: Session, sub_id: int | None) -> str | None:
+    """'Bensin 95 oktan' för en grad-id, eller None."""
+    if not sub_id:
+        return None
+    sub = session.get(FuelSubType, sub_id)
+    if not sub:
+        return None
+    ft = session.get(FuelType, sub.fuel_type_id)
+    return f"{ft.name} {sub.name}" if ft else sub.name

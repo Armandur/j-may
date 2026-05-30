@@ -9,7 +9,13 @@ from app.config import settings
 
 # Importera alla modeller så SQLModel.metadata känner till dem.
 from app.models import (  # noqa: F401
+    Expense,
+    Fillup,
+    FuelSubType,
+    FuelType,
     User,
+    UserVehicle,
+    Vehicle,
 )
 
 engine = create_engine(

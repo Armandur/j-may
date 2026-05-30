@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ "Redigera utgift" if expense else "Ny utgift" }} - {{ vehicle.nickname }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ "Redigera utgift" if expense else "Ny utgift" }} - {{ vehicle.nickname }}</h1>
+
+<form method="post"
+      action="{{ ('/expenses/' ~ expense.id ~ '/edit') if expense else ('/vehicles/' ~ vehicle.id ~ '/expenses') }}"
+      class="col-lg-7">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="date">Datum</label>
+      <input class="form-control" id="date" name="date" type="datetime-local" value="{{ today }}">
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="expense_type">Typ</label>
+      <input class="form-control" id="expense_type" name="expense_type" list="typeOptions"
+             value="{{ expense.expense_type if expense else '' }}">
+      <datalist id="typeOptions">
+        {% for t in type_suggestions %}<option value="{{ t }}">{% endfor %}
+      </datalist>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="amount">Belopp (kr) *</label>
+      <input class="form-control" id="amount" name="amount" type="number" step="0.01" required
+             value="{{ expense.amount if expense else '' }}">
+    </div>
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="odo_reading">Mätarställning ({{ distance_unit_label(vehicle.distance_unit) }})</label>
+      <input class="form-control" id="odo_reading" name="odo_reading" type="number"
+             value="{{ expense.odo_reading or '' if expense else '' }}">
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="comments">Kommentar</label>
+    <textarea class="form-control" id="comments" name="comments" rows="2">{{ expense.comments or '' if expense else '' }}</textarea>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Spara</button>
+    <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}/expenses">Avbryt</a>
+  </div>
+</form>
+{% endblock %}

@@ -5,8 +5,26 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from app.models import User
+from app.models.enums import (
+    DISTANCE_UNIT_LABEL,
+    FUEL_UNIT_LABEL,
+    DistanceUnit,
+    FuelUnit,
+)
 
 templates = Jinja2Templates(directory="app/templates")
+
+
+def fuel_unit_label(unit) -> str:
+    return FUEL_UNIT_LABEL.get(FuelUnit(unit), str(unit))
+
+
+def distance_unit_label(unit) -> str:
+    return DISTANCE_UNIT_LABEL.get(DistanceUnit(unit), str(unit))
+
+
+templates.env.globals["fuel_unit_label"] = fuel_unit_label
+templates.env.globals["distance_unit_label"] = distance_unit_label
 
 
 def render(

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Bilar - James May{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Mina bilar</h1>
+  <a class="btn btn-primary" href="/vehicles/new">Lägg till bil</a>
+</div>
+
+{% if not vehicles %}
+<p class="text-muted fst-italic">Inga bilar än. Lägg till din första.</p>
+{% else %}
+<div class="row g-3">
+  {% for v in vehicles %}
+  {% set s = stats[v.id] %}
+  <div class="col-sm-6 col-lg-4">
+    <a class="card text-decoration-none h-100" href="/vehicles/{{ v.id }}">
+      <div class="card-body">
+        <h2 class="h5 mb-1">{{ v.nickname }}</h2>
+        <p class="text-muted small mb-2">
+          {{ v.make or "" }} {{ v.model or "" }}
+          {% if v.registration %}· {{ v.registration }}{% endif %}
+        </p>
+        <ul class="list-unstyled small mb-0">
+          <li>Mätarställning: {{ s.latest_odo if s.latest_odo is not none else "-" }} {{ distance_unit_label(v.distance_unit) }}</li>
+          <li>Snittförbrukning:
+            {% if s.avg_consumption %}{{ "%.1f"|format(s.avg_consumption) }} {{ fuel_unit_label(v.fuel_unit) }}/100{{ distance_unit_label(v.distance_unit) }}{% else %}-{% endif %}
+          </li>
+          <li>Total kostnad: {{ "%.0f"|format(s.total_cost) }} kr</li>
+        </ul>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

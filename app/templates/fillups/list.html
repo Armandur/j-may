@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Tankningar - {{ vehicle.nickname }}{% endblock %}
+
+{% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
+{% set dist = distance_unit_label(vehicle.distance_unit) %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 mb-0">Tankningar - {{ vehicle.nickname }}</h1>
+  <div class="btn-group">
+    <a class="btn btn-primary" href="/vehicles/{{ vehicle.id }}/fillups/new">Ny tankning</a>
+    <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}">Tillbaka</a>
+  </div>
+</div>
+
+{% if not fillups %}
+<p class="text-muted fst-italic">Inga tankningar än.</p>
+{% else %}
+<div class="table-responsive">
+  <table class="table table-sm table-hover align-middle">
+    <thead>
+      <tr>
+        <th>Datum</th><th>Mätarst.</th><th>Bränsle</th>
+        <th class="text-end">Mängd</th><th class="text-end">Pris/{{ fuel }}</th>
+        <th class="text-end">Total</th><th class="text-end">Förbr.</th>
+        <th></th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in fillups %}
+      <tr>
+        <td>{{ f.date.strftime("%Y-%m-%d") }} {{ ui.source_badge(f.source) }}</td>
+        <td>{{ f.odo_reading }}</td>
+        <td>{{ labels[f.id] or "-" }}{% if not f.is_tank_full %} <span class="badge bg-warning text-dark">delvis</span>{% endif %}</td>
+        <td class="text-end">{{ "%.2f"|format(f.fuel_quantity) }}</td>
+        <td class="text-end">{{ "%.2f"|format(f.per_unit_price) }}</td>
+        <td class="text-end">{{ "%.0f"|format(f.total_amount) }} kr</td>
+        <td class="text-end">
+          {% if consumptions.get(f.id) %}{{ "%.1f"|format(consumptions[f.id]) }}{% else %}-{% endif %}
+        </td>
+        <td class="text-end"><a href="/fillups/{{ f.id }}/edit" class="btn btn-sm btn-outline-secondary">Ändra</a></td>
+        <td class="text-end">
+          <form method="post" action="/fillups/{{ f.id }}/delete" class="d-inline"
+                onsubmit="return confirm('Ta bort tankningen?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="form-text">Förbrukning anges som {{ fuel }}/100{{ dist }} och visas bara för fulltankningar i giltiga intervall.</p>
+{% endif %}
+{% endblock %}

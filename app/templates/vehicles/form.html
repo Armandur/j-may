@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ "Redigera bil" if vehicle else "Ny bil" }} - James May{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ "Redigera bil" if vehicle else "Ny bil" }}</h1>
+
+<form method="post" action="{{ ('/vehicles/' ~ vehicle.id ~ '/edit') if vehicle else '/vehicles' }}"
+      class="col-lg-7">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="nickname">Smeknamn *</label>
+    <input class="form-control" id="nickname" name="nickname" required
+           value="{{ vehicle.nickname if vehicle else '' }}">
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 mb-3">
+      <label class="form-label" for="registration">Registreringsnummer</label>
+      <input class="form-control" id="registration" name="registration"
+             value="{{ vehicle.registration or '' if vehicle else '' }}">
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="make">Märke</label>
+      <input class="form-control" id="make" name="make"
+             value="{{ vehicle.make or '' if vehicle else '' }}">
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="model">Modell</label>
+      <input class="form-control" id="model" name="model"
+             value="{{ vehicle.model or '' if vehicle else '' }}">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="year_of_manufacture">Årsmodell</label>
+      <input class="form-control" id="year_of_manufacture" name="year_of_manufacture" type="number"
+             value="{{ vehicle.year_of_manufacture or '' if vehicle else '' }}">
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="engine_size">Motorvolym (l)</label>
+      <input class="form-control" id="engine_size" name="engine_size" type="number" step="0.1"
+             value="{{ vehicle.engine_size or '' if vehicle else '' }}">
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="fuel_unit">Bränsleenhet</label>
+      <select class="form-select" id="fuel_unit" name="fuel_unit">
+        {% for u in fuel_units %}
+        <option value="{{ u.value }}" {% if vehicle and vehicle.fuel_unit == u %}selected{% endif %}>
+          {{ fuel_unit_label(u) }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="distance_unit">Distansenhet</label>
+      <select class="form-select" id="distance_unit" name="distance_unit">
+        {% for u in distance_units %}
+        <option value="{{ u.value }}" {% if vehicle and vehicle.distance_unit == u %}selected{% endif %}>
+          {{ distance_unit_label(u) }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" type="submit">Spara</button>
+    <a class="btn btn-outline-secondary" href="{{ ('/vehicles/' ~ vehicle.id) if vehicle else '/vehicles' }}">Avbryt</a>
+  </div>
+</form>
+{% endblock %}
