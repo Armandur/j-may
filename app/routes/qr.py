@@ -177,8 +177,9 @@ async def qr_create_fillup(
 
 
 @router.post("/qr/logout")
-async def qr_logout(request: Request):
+async def qr_logout(request: Request, _: None = Depends(verify_csrf)):
     request.session.pop("qr_token", None)
+    request.session.pop("qr_driver_id", None)
     return RedirectResponse("/login", status_code=302)
 
 

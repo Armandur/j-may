@@ -4,10 +4,10 @@ import secrets
 from collections.abc import Iterator
 
 from fastapi import Depends, Form, HTTPException, Request, status
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.db import engine
-from app.models import User
+from app.models import User, VehicleAccessToken
 from app.models.enums import Role
 
 
@@ -54,11 +54,23 @@ def require_admin(user: User = Depends(require_auth)) -> User:
     return user
 
 
-def require_any_session(request: Request) -> None:
+def require_any_session(
+    request: Request, session: Session = Depends(get_session)
+) -> None:
     """Tillåt antingen full inloggning eller en scope-begränsad QR-session.
-    Används av skanning som ska fungera även i bilens QR-läge."""
-    if request.session.get("user_id") or request.session.get("qr_token"):
+    Används av skanning som ska fungera även i bilens QR-läge. En återkallad
+    QR-token nekas (annars kan en kvarhållen cookie fortsätta bränna API-anrop)."""
+    if request.session.get("user_id"):
         return
+    tok = request.session.get("qr_token")
+    if tok:
+        row = session.exec(
+            select(VehicleAccessToken)
+            .where(VehicleAccessToken.token == tok)
+            .where(VehicleAccessToken.is_active)
+        ).first()
+        if row:
+            return
     raise HTTPException(
         status.HTTP_401_UNAUTHORIZED,
         "Inloggning krävs",
