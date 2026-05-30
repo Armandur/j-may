@@ -60,10 +60,33 @@ Tre skanningslägen, alla med samma live-kamera + auto-fångst vid stabil bild:
 **odometer** (mätarställning). Skanning fyller i ett redigerbart formulär -
 sparas aldrig automatiskt utan bekräftelse.
 
-## Köra dev-servern
+## Köra dev-servern (Claude startar servern i detta projekt)
 
-Rasmus kör uvicorn själv i en tmux-panel mot `dev.log`. Claude startar inte
-servern - verifiera med importtest + Jinja-test, granska dev.log:
+Till skillnad från Rasmus globala rutin är det **Claude** som startar och
+håller uvicorn igång här. Servern binds till `0.0.0.0` på **port 8770** så att
+Rasmus kan ansluta via Tailscale: `http://ubuntu-ai:8770`.
+
+```bash
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8770 > dev.log 2>&1
+```
+Starta alltid med `run_in_background: true` i Bash-verktyget. **Kör inte med
+`--reload`**: watchfiles bevakar hela projektmappen och `data/*.db-wal` som
+skapas vid `init_db` triggar omedelbar nedstängning (SIGTERM, exit 144). Vill
+man ha autoreload, begränsa till app-koden: `--reload --reload-dir app`.
+Starta om manuellt efter kodändringar. Stoppa gammal instans utan att råka döda
+det egna skalet (`pkill -f "uvicorn app.main"` matchar sin egen kommandorad i
+bakgrundsjobb) - använd port/PID: `fuser -k 8770/tcp` eller döda PID från
+`pgrep -af "uvicorn app.main:app"`.
+
+Verifiera:
+
+```bash
+pgrep -af "uvicorn app.main"
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8770/healthz
+```
+
+Granska `dev.log` för tracebacks efter ändringar. Komplettera alltid med
+importtest + Jinja-test innan kod som rör synligt beteende anses klar:
 
 ```bash
 uv run python -c "from app.main import app; print('OK')"
@@ -71,6 +94,9 @@ uv run python -c "from jinja2 import Environment, FileSystemLoader; \
   e=Environment(loader=FileSystemLoader('app/templates')); \
   [e.get_template(t) for t in ['base.html']]; print('OK')"
 ```
+
+OBS: Tailscale-anslutningen är HTTP utan TLS, så kameraskanning (getUserMedia)
+fungerar inte på mobil mot `ubuntu-ai:8770` - se avsnittet om secure context.
 
 ## Miljövariabler
 
