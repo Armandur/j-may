@@ -75,7 +75,7 @@ async def new_fillup(
         {
             "vehicle": vehicle,
             "fillup": None,
-            "fuel_groups": fuelsvc.active_grouped(session),
+            "fuel_json": fuelsvc.active_grouped_json(session),
             "today": datetime.now().strftime("%Y-%m-%dT%H:%M"),
         },
         user=user,
@@ -140,7 +140,7 @@ async def edit_fillup(
         {
             "vehicle": vehicle,
             "fillup": fillup,
-            "fuel_groups": fuelsvc.active_grouped(session),
+            "fuel_json": fuelsvc.active_grouped_json(session),
             "today": fillup.date.strftime("%Y-%m-%dT%H:%M"),
         },
         user=user,

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Admin - bränsletyper{% endblock %}
+
+{% block content %}
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link" href="/admin">Användare</a></li>
+  <li class="nav-item"><a class="nav-link active" href="/admin/fuel-types">Bränsletyper</a></li>
+</ul>
+
+<h1 class="h3 mb-3">Bränsletyper</h1>
+<p class="text-muted">Kategorier (t.ex. Bensin) med grader (t.ex. 95 oktan). Inaktiva
+döljs i tankningsformuläret men finns kvar på gamla tankningar.</p>
+
+{% for ft in types %}
+<div class="card mb-3 {% if not ft.is_active %}opacity-75{% endif %}">
+  <div class="card-body">
+    <form method="post" action="/admin/fuel-types/{{ ft.id }}/edit" class="row g-2 align-items-end mb-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="col-sm-4">
+        <label class="form-label small mb-0">Kategori</label>
+        <input class="form-control" name="name" value="{{ ft.name }}" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-0">Enhet</label>
+        <select class="form-select" name="unit">
+          {% for u in fuel_units %}
+          <option value="{{ u.value }}" {% if ft.unit == u %}selected{% endif %}>{{ fuel_unit_label(u) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small mb-0">Ordning</label>
+        <input class="form-control" name="sort_order" type="number" value="{{ ft.sort_order }}">
+      </div>
+      <div class="col-sm-2 form-check ms-2">
+        <input class="form-check-input" type="checkbox" id="act{{ ft.id }}" name="is_active" value="true" {% if ft.is_active %}checked{% endif %}>
+        <label class="form-check-label small" for="act{{ ft.id }}">Aktiv</label>
+      </div>
+      <div class="col-sm-1">
+        <button class="btn btn-sm btn-outline-secondary w-100" type="submit">Spara</button>
+      </div>
+    </form>
+
+    <table class="table table-sm align-middle mb-2">
+      <thead><tr><th>Grad</th><th style="width:6rem">Ordning</th><th style="width:5rem">Aktiv</th><th style="width:5rem"></th></tr></thead>
+      <tbody>
+        {% for sub in subs_by_type[ft.id] %}
+        <tr>
+          <form method="post" action="/admin/fuel-types/subtypes/{{ sub.id }}/edit">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <td><input class="form-control form-control-sm" name="name" value="{{ sub.name }}" required></td>
+            <td><input class="form-control form-control-sm" name="sort_order" type="number" value="{{ sub.sort_order }}"></td>
+            <td class="text-center"><input class="form-check-input" type="checkbox" name="is_active" value="true" {% if sub.is_active %}checked{% endif %}></td>
+            <td><button class="btn btn-sm btn-outline-secondary" type="submit">Spara</button></td>
+          </form>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <form method="post" action="/admin/fuel-types/{{ ft.id }}/subtypes" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="col-sm-5">
+        <input class="form-control form-control-sm" name="name" placeholder="Ny grad, t.ex. 98 oktan" required>
+      </div>
+      <div class="col-sm-3">
+        <input class="form-control form-control-sm" name="sort_order" type="number" value="0" title="Ordning">
+      </div>
+      <div class="col-sm-2">
+        <button class="btn btn-sm btn-outline-primary" type="submit">Lägg till grad</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<div class="card">
+  <div class="card-body">
+    <h2 class="h5">Ny kategori</h2>
+    <form method="post" action="/admin/fuel-types" class="row g-2 align-items-end">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="col-sm-4">
+        <label class="form-label small mb-0">Namn</label>
+        <input class="form-control" name="name" placeholder="t.ex. Vätgas" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small mb-0">Enhet</label>
+        <select class="form-select" name="unit">
+          {% for u in fuel_units %}<option value="{{ u.value }}">{{ fuel_unit_label(u) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small mb-0">Ordning</label>
+        <input class="form-control" name="sort_order" type="number" value="0">
+      </div>
+      <div class="col-sm-3">
+        <button class="btn btn-primary w-100" type="submit">Skapa kategori</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

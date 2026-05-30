@@ -17,21 +17,13 @@
       <input class="form-control" id="date" name="date" type="datetime-local"
              value="{{ today }}">
     </div>
-    <div class="col-md-6 mb-3">
-      <label class="form-label" for="fuel_sub_type_id">Bränsle</label>
-      <select class="form-select" id="fuel_sub_type_id" name="fuel_sub_type_id">
-        <option value="">- välj -</option>
-        {% for ft, subs in fuel_groups %}
-        <optgroup label="{{ ft.name }}">
-          {% for sub in subs %}
-          <option value="{{ sub.id }}"
-            {% if (fillup and fillup.fuel_sub_type_id == sub.id) or (not fillup and vehicle.default_fuel_sub_type_id == sub.id) %}selected{% endif %}>
-            {{ ft.name }} {{ sub.name }}
-          </option>
-          {% endfor %}
-        </optgroup>
-        {% endfor %}
-      </select>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="fuel_category">Bränslekategori</label>
+      <select class="form-select" id="fuel_category"><option value="">- välj -</option></select>
+    </div>
+    <div class="col-md-3 mb-3">
+      <label class="form-label" for="fuel_sub_type_id">Grad</label>
+      <select class="form-select" id="fuel_sub_type_id" name="fuel_sub_type_id"><option value="">-</option></select>
     </div>
   </div>
 
@@ -81,4 +73,43 @@
     <a class="btn btn-outline-secondary" href="/vehicles/{{ vehicle.id }}/fillups">Avbryt</a>
   </div>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const groups = {{ fuel_json|tojson }};
+  const preselect = {{ (fillup.fuel_sub_type_id if fillup else vehicle.default_fuel_sub_type_id) or 0 }};
+  const catSel = document.getElementById("fuel_category");
+  const gradeSel = document.getElementById("fuel_sub_type_id");
+
+  groups.forEach((g) => {
+    const o = document.createElement("option");
+    o.value = g.id; o.textContent = g.name; catSel.appendChild(o);
+  });
+
+  function fillGrades(catId, selectSub) {
+    gradeSel.innerHTML = "";
+    const g = groups.find((x) => String(x.id) === String(catId));
+    if (!g) {
+      const o = document.createElement("option");
+      o.value = ""; o.textContent = "-"; gradeSel.appendChild(o);
+      return;
+    }
+    g.subs.forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s.id; o.textContent = s.name;
+      if (selectSub && String(s.id) === String(selectSub)) o.selected = true;
+      gradeSel.appendChild(o);
+    });
+  }
+
+  catSel.addEventListener("change", () => fillGrades(catSel.value));
+
+  if (preselect) {
+    const g = groups.find((x) => x.subs.some((s) => String(s.id) === String(preselect)));
+    if (g) { catSel.value = g.id; fillGrades(g.id, preselect); }
+  }
+})();
+</script>
 {% endblock %}

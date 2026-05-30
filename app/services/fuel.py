@@ -24,6 +24,18 @@ def active_grouped(session: Session) -> list[tuple[FuelType, list[FuelSubType]]]
     return out
 
 
+def active_grouped_json(session: Session) -> list[dict]:
+    """Som active_grouped men som vanliga dicts för inbäddning i JS/JSON."""
+    return [
+        {
+            "id": ft.id,
+            "name": ft.name,
+            "subs": [{"id": s.id, "name": s.name} for s in subs],
+        }
+        for ft, subs in active_grouped(session)
+    ]
+
+
 def unit_for_subtype(session: Session, sub_id: int | None):
     """Bränsleenhet (FuelUnit) för kategorin som en grad tillhör, eller None."""
     if not sub_id:
