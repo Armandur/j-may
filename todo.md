@@ -18,8 +18,9 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
   formuläret idag; bilden arkiveras inte. Lägg till en Attachment-modell och
   koppla pump-/kvitto-/odometerbilder till tankningen om man vill kunna gå
   tillbaka och granska originalet.
-- **Auto-fångstens trösklar** (skärpa/rörelse i `scanner.js`) är gissade och
-  otestade på riktig hårdvara - justera efter test på telefon.
+- ~~Auto-fångstens trösklar~~ GENOMFÖRD: autofångsten är nu adaptiv och
+  självkalibrerande (relativt kamerans brusgolv och skärpetopp), med en
+  lås-indikator. Inga fasta trösklar att trimma; verifiera bara på telefon.
 - **Skanna stationens prisskylt (reklamstolpen)** utan koppling till en
   tankning. Läs av de annonserade priserna per bränslegrad från pris-pylonen
   och spara som prisobservation på stationen (egen tabell, t.ex.

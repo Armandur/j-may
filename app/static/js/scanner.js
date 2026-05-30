@@ -1,14 +1,22 @@
-// Live-kameraskanner. Öppnar en helskärmsmodal, auto-fångar en skarp/stabil
-// bild (med manuell fångst som fallback), POST:ar till endpoint och anropar
-// onResult med JSON-svaret.
+// Live-kameraskanner med ADAPTIV autofångst. Öppnar en helskärmsmodal, känner
+// av när bilden är stabil och skarp (relativt kamerans egen brus-/skärpenivå -
+// inga fasta trösklar) och fångar då automatiskt. Manuell "Fånga nu" finns kvar.
+//
+// Adaptiv logik per stickprov (~150 ms) på en nedskalad gråskalebild:
+//   - motionFloor = lägsta rörelsen i ett glidande fönster (kamerans "stilla"-nivå)
+//   - sharpPeak   = högsta skärpan (Laplace-varians) i fönstret
+//   - "bra" frame = rörelse nära golvet OCH skärpa nära toppen
+//   - håller en "bra" serie i HOLD stickprov i rad -> lås och fånga
 //
 // OBS: getUserMedia kräver secure context (HTTPS eller localhost).
-// Auto-fångstens trösklar är gissade och otestade på riktig hårdvara -
-// manuell fångst fungerar oavsett.
 
-const JM_SHARP_MIN = 80; // lägsta Laplace-varians (skärpa)
-const JM_MOTION_MAX = 5; // högsta rörelse mellan stickprov
-const JM_STABLE_FRAMES = 3; // antal stabila stickprov före auto-fångst
+const JM_SAMPLE_MS = 150;
+const JM_WINDOW = 20; // stickprov i glidande fönster (~3 s)
+const JM_MIN_SAMPLES = 8; // uppvärmning innan lås tillåts
+const JM_STABLE_K = 2.0; // rörelse < golv * K (+ epsilon)
+const JM_STABLE_EPS = 1.5;
+const JM_SHARP_FRAC = 0.85; // skärpa >= topp * frac
+const JM_HOLD = 5; // antal bra stickprov i rad för lås
 
 function jmLaplacianVar(gray, w, h) {
   let sum = 0, sumSq = 0, n = 0;
@@ -33,8 +41,13 @@ function jmScan(endpoint, onResult) {
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:1090;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center";
   overlay.innerHTML = `
-    <video playsinline autoplay muted style="max-width:100%;max-height:75vh;background:#000"></video>
-    <div style="color:#fff;margin:.5rem;font-size:.9rem" id="jmScanStatus">Startar kamera...</div>
+    <video playsinline autoplay muted style="max-width:100%;max-height:70vh;background:#000"></video>
+    <div style="width:min(90%,420px);margin:.5rem 0">
+      <div id="jmScanStatus" style="color:#fff;font-size:.9rem;margin-bottom:.25rem">Startar kamera...</div>
+      <div style="height:8px;background:#444;border-radius:4px;overflow:hidden">
+        <div id="jmScanBar" style="height:100%;width:0%;background:#ffc107;transition:width .12s,background .2s"></div>
+      </div>
+    </div>
     <div style="display:flex;gap:.5rem">
       <button type="button" class="btn btn-light" id="jmScanCapture">Fånga nu</button>
       <button type="button" class="btn btn-outline-light" id="jmScanCancel">Avbryt</button>
@@ -43,11 +56,20 @@ function jmScan(endpoint, onResult) {
 
   const video = overlay.querySelector("video");
   const status = overlay.querySelector("#jmScanStatus");
+  const bar = overlay.querySelector("#jmScanBar");
   const small = document.createElement("canvas");
   small.width = 160; small.height = 120;
   const sctx = small.getContext("2d", { willReadFrequently: true });
 
-  let stream = null, timer = null, prevGray = null, stableCount = 0, capturing = false;
+  let stream = null, timer = null, prevGray = null, capturing = false;
+  let hold = 0, samples = 0;
+  const motionHist = [], sharpHist = [];
+
+  function setStatus(text, pct, color) {
+    status.textContent = text;
+    if (pct != null) bar.style.width = Math.round(pct) + "%";
+    if (color) bar.style.background = color;
+  }
 
   function cleanup() {
     if (timer) clearInterval(timer);
@@ -55,11 +77,11 @@ function jmScan(endpoint, onResult) {
     overlay.remove();
   }
 
-  async function capture() {
+  async function capture(auto) {
     if (capturing) return;
     capturing = true;
     if (timer) clearInterval(timer);
-    status.textContent = "Analyserar...";
+    setStatus(auto ? "Låst - analyserar..." : "Analyserar...", 100, "#198754");
     const w = video.videoWidth, h = video.videoHeight;
     const scale = Math.min(1, 1280 / Math.max(w, h));
     const canvas = document.createElement("canvas");
@@ -88,6 +110,11 @@ function jmScan(endpoint, onResult) {
     }, "image/jpeg", 0.9);
   }
 
+  function pushHist(arr, v) {
+    arr.push(v);
+    if (arr.length > JM_WINDOW) arr.shift();
+  }
+
   function sample() {
     if (capturing || !video.videoWidth) return;
     sctx.drawImage(video, 0, 0, small.width, small.height);
@@ -97,20 +124,38 @@ function jmScan(endpoint, onResult) {
       gray[i] = 0.299 * img[i * 4] + 0.587 * img[i * 4 + 1] + 0.114 * img[i * 4 + 2];
     }
     const sharp = jmLaplacianVar(gray, small.width, small.height);
-    let motion = 999;
+    let motion = Infinity;
     if (prevGray) {
       let s = 0;
       for (let i = 0; i < gray.length; i++) s += Math.abs(gray[i] - prevGray[i]);
       motion = s / gray.length;
     }
     prevGray = gray;
-    if (sharp > JM_SHARP_MIN && motion < JM_MOTION_MAX) stableCount++;
-    else stableCount = 0;
-    status.textContent = `Rikta mot displayen (skärpa ${Math.round(sharp)})`;
-    if (stableCount >= JM_STABLE_FRAMES) capture();
+    samples++;
+    pushHist(sharpHist, sharp);
+    if (motion !== Infinity) pushHist(motionHist, motion);
+
+    if (samples < JM_MIN_SAMPLES || motion === Infinity) {
+      setStatus("Riktar in...", (samples / JM_MIN_SAMPLES) * 20, "#ffc107");
+      return;
+    }
+
+    const floor = Math.min(...motionHist);
+    const peak = Math.max(...sharpHist);
+    const stable = motion < floor * JM_STABLE_K + JM_STABLE_EPS;
+    const sharpEnough = sharp >= peak * JM_SHARP_FRAC;
+
+    if (stable && sharpEnough) {
+      hold++;
+      if (hold >= JM_HOLD) { capture(true); return; }
+      setStatus("Håll stilla...", 40 + (hold / JM_HOLD) * 60, "#0dcaf0");
+    } else {
+      hold = 0;
+      setStatus(stable ? "Söker skärpa..." : "Håll stilla mot displayen...", 25, "#ffc107");
+    }
   }
 
-  overlay.querySelector("#jmScanCapture").addEventListener("click", capture);
+  overlay.querySelector("#jmScanCapture").addEventListener("click", () => capture(false));
   overlay.querySelector("#jmScanCancel").addEventListener("click", cleanup);
 
   navigator.mediaDevices
@@ -118,8 +163,8 @@ function jmScan(endpoint, onResult) {
     .then((s) => {
       stream = s;
       video.srcObject = s;
-      status.textContent = "Rikta mot displayen...";
-      timer = setInterval(sample, 400);
+      setStatus("Rikta mot displayen...", 0, "#ffc107");
+      timer = setInterval(sample, JM_SAMPLE_MS);
     })
     .catch((err) => {
       showToast("Kunde inte öppna kameran: " + err.message, "danger");
