@@ -36,6 +36,7 @@ async def login(
     session.add(user)
     session.commit()
     request.session["user_id"] = user.id
+    request.session["pw_change_required"] = user.must_change_password
 
     if user.must_change_password:
         return RedirectResponse("/change-password", status_code=302)
@@ -77,5 +78,6 @@ async def change_password(
     user.must_change_password = False
     session.add(user)
     session.commit()
+    request.session.pop("pw_change_required", None)
     flash(request, "Lösenordet uppdaterat", "success")
     return RedirectResponse("/", status_code=302)
