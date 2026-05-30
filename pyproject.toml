@@ -1,5 +1,5 @@
 [project]
-name = "james-may"
+name = "j-may"
 version = "0.1.0"
 description = "Fordons- och bränsleloggare med live-kameraskanning - egen variant av hammond"
 requires-python = ">=3.12"
@@ -29,7 +29,7 @@ dev = [
 ]
 
 [project.scripts]
-james-may = "app.cli:app"
+j-may = "app.cli:app"
 
 [tool.ruff]
 line-length = 100

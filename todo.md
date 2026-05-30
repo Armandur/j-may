@@ -1,4 +1,4 @@
-# Backlog - James May
+# Backlog - J May
 
 Planerade funktioner och kända deferrals. Uppdateras i dialog.
 

@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     app_env: Literal["development", "production"] = "development"
     session_secret: str = "byt-detta-i-prod-tack"
-    database_path: Path = Path("./data/james_may.db")
+    database_path: Path = Path("./data/j_may.db")
     uploads_path: Path = Path("./data/uploads")
 
     anthropic_api_key: str | None = None

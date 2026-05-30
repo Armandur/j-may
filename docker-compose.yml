@@ -5,7 +5,7 @@ services:
     env_file: .env
     environment:
       - APP_ENV=production
-      - DATABASE_PATH=/data/james_may.db
+      - DATABASE_PATH=/data/j_may.db
       - UPLOADS_PATH=/data/uploads
     volumes:
       - ./data:/data

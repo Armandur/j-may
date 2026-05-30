@@ -1,4 +1,4 @@
-# CLAUDE.md - James May
+# CLAUDE.md - J May
 
 Fordons- och bränsleloggare. Egen variant av hammond
 (github.com/akhilrex/hammond, ursprungligen Go + Vue), omskriven i Rasmus

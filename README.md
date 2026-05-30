@@ -1,4 +1,4 @@
-# James May
+# J May
 
 Self-hosted fordons- och bränsleloggare. Egen variant av
 [hammond](https://github.com/akhilrex/hammond), byggd i FastAPI + HTMX med
@@ -27,7 +27,7 @@ uv run uvicorn app.main:app --reload --port 8000
 ```
 
 Initial admin skapas från `INITIAL_ADMIN_*` i `.env` vid första uppstart.
-CLI: `uv run james-may --help` (init-db, reset-db, create-user).
+CLI: `uv run j-may --help` (init-db, reset-db, create-user).
 
 ## Kameraskanning kräver HTTPS
 
