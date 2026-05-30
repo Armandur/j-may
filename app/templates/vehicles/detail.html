@@ -54,6 +54,29 @@
   </div></div></div>
 </div>
 
+{% if consumption_points or price_points or monthly.labels %}
+<div class="row g-3 mb-4">
+  {% if consumption_points %}
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h6">Förbrukning ({{ fuel }}/100{{ dist }})</h2>
+    <div style="position:relative;height:260px"><canvas id="consChart"></canvas></div>
+  </div></div></div>
+  {% endif %}
+  {% if price_points %}
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h6">Pris per {{ fuel }} (kr)</h2>
+    <div style="position:relative;height:260px"><canvas id="priceChart"></canvas></div>
+  </div></div></div>
+  {% endif %}
+  {% if monthly.labels %}
+  <div class="col-12"><div class="card"><div class="card-body">
+    <h2 class="h6">Månadskostnad (kr)</h2>
+    <div style="position:relative;height:280px"><canvas id="costChart"></canvas></div>
+  </div></div></div>
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="row g-4">
   <div class="col-lg-6">
     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -137,5 +160,32 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <button class="btn btn-outline-danger btn-sm" type="submit">Ta bort bil</button>
 </form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if consumption_points or price_points or monthly.labels %}
+<script src="/static/js/chart.umd.min.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+{% if consumption_points %}
+jmLineChart("consChart", [{
+  label: "Förbrukning", data: {{ consumption_points|tojson }},
+  borderColor: "{{ vehicle.color or '#0d6efd' }}", backgroundColor: "{{ vehicle.color or '#0d6efd' }}", tension: 0.2
+}], {yLabel: "{{ fuel }}/100{{ dist }}"});
+{% endif %}
+{% if price_points %}
+jmLineChart("priceChart", [{
+  label: "Pris", data: {{ price_points|tojson }},
+  borderColor: "#198754", backgroundColor: "#198754", tension: 0.2
+}], {yLabel: "kr/{{ fuel }}", beginAtZero: false});
+{% endif %}
+{% if monthly.labels %}
+jmStackedBar("costChart", {{ monthly.labels|tojson }}, [
+  {label: "Bränsle", data: {{ monthly.fuel|tojson }}, backgroundColor: "#0d6efd"},
+  {label: "Övrigt", data: {{ monthly.expense|tojson }}, backgroundColor: "#fd7e14"}
+]);
+{% endif %}
+</script>
 {% endif %}
 {% endblock %}

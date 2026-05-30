@@ -6,6 +6,7 @@ from app.auth import get_user_by_username
 from app.deps import get_session, require_auth, verify_csrf
 from app.models import Expense, Fillup, User, Vehicle
 from app.models.enums import DistanceUnit, FuelUnit
+from app.services import charts as chartsvc
 from app.services import fuel as fuelsvc
 from app.services import vehicles as vsvc
 from app.services.stats import vehicle_stats
@@ -147,6 +148,9 @@ async def vehicle_detail(
             "recent_expenses": recent_expenses,
             "members": members,
             "is_owner": vsvc.user_is_owner(session, user, vehicle_id),
+            "consumption_points": chartsvc.consumption_points(session, vehicle_id),
+            "price_points": chartsvc.price_points(session, vehicle_id),
+            "monthly": chartsvc.monthly_costs(session, vehicle_id),
         },
         user=user,
     )
