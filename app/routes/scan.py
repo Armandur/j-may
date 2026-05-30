@@ -38,8 +38,8 @@ def _err(msg: str, code: int = status.HTTP_400_BAD_REQUEST) -> JSONResponse:
     return JSONResponse({"error": msg}, status_code=code)
 
 
-@router.post("/scan/pump")
-async def scan_pump(
+@router.post("/scan/auto")
+async def scan_auto(
     request: Request,
     image: UploadFile | None = File(None),
     user: User = Depends(require_auth),
@@ -51,55 +51,17 @@ async def scan_pump(
         return _err("Ingen bild togs emot")
     grade_map = fuelsvc.grade_label_map(session)
     try:
-        data = await vision.scan_pump(raw, list(grade_map.keys()))
+        data = await vision.scan_auto(raw, list(grade_map.keys()))
     except vision.VisionError as e:
         return _err(str(e))
     grade = data.get("fuel_grade")
     return JSONResponse(
         {
+            "kind": data.get("kind", "unknown"),
             "fuel_quantity": data.get("fuel_quantity"),
             "per_unit_price": data.get("price_per_unit"),
             "total_amount": data.get("total_amount"),
             "fuel_sub_type_id": grade_map.get(grade) if grade else None,
+            "odo_reading": data.get("odo_reading"),
         }
     )
-
-
-@router.post("/scan/receipt")
-async def scan_receipt(
-    request: Request,
-    image: UploadFile | None = File(None),
-    user: User = Depends(require_auth),
-    _: None = Depends(verify_csrf),
-):
-    raw = await _read_image(image)
-    if not raw:
-        return _err("Ingen bild togs emot")
-    try:
-        data = await vision.scan_receipt(raw)
-    except vision.VisionError as e:
-        return _err(str(e))
-    return JSONResponse(
-        {
-            "total_amount": data.get("total_amount"),
-            "fuel_quantity": data.get("fuel_quantity"),
-            "per_unit_price": data.get("price_per_unit"),
-        }
-    )
-
-
-@router.post("/scan/odometer")
-async def scan_odometer(
-    request: Request,
-    image: UploadFile | None = File(None),
-    user: User = Depends(require_auth),
-    _: None = Depends(verify_csrf),
-):
-    raw = await _read_image(image)
-    if not raw:
-        return _err("Ingen bild togs emot")
-    try:
-        data = await vision.scan_odometer(raw)
-    except vision.VisionError as e:
-        return _err(str(e))
-    return JSONResponse({"odo_reading": data.get("odo_reading")})

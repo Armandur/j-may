@@ -28,9 +28,8 @@
   </div>
 
   <div class="mb-2 d-flex gap-2 flex-wrap">
-    <button type="button" class="btn btn-sm btn-outline-info" id="scanPumpBtn">📷 Skanna pump</button>
-    <button type="button" class="btn btn-sm btn-outline-info" id="scanReceiptBtn">📷 Skanna kvitto</button>
-    <span class="form-text align-self-center mb-0">Kontrollera alltid de avlästa värdena innan du sparar.</span>
+    <button type="button" class="btn btn-sm btn-outline-info" id="scanBtn">📷 Skanna</button>
+    <span class="form-text align-self-center mb-0">Rikta mot pump, kvitto eller mätarställning - värdena fylls i. Kontrollera dem innan du sparar.</span>
   </div>
 
   <div class="row">
@@ -54,11 +53,8 @@
 
   <div class="mb-3">
     <label class="form-label" for="odo_reading">Mätarställning ({{ distance_unit_label(vehicle.distance_unit) }}) *</label>
-    <div class="input-group">
-      <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
-             value="{{ fillup.odo_reading if fillup else '' }}">
-      <button class="btn btn-outline-info" type="button" id="scanOdoBtn">📷 Skanna</button>
-    </div>
+    <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
+           value="{{ fillup.odo_reading if fillup else '' }}">
   </div>
 
   <div class="form-check mb-2">
@@ -229,29 +225,22 @@
     if (v !== null && v !== undefined && v !== "") document.getElementById(id).value = v;
   }
 
-  document.getElementById("scanPumpBtn").addEventListener("click", () => {
-    jmScan("/scan/pump", (d) => {
+  const KIND_NAMES = {
+    pump: "pump", receipt: "kvitto", odometer: "mätarställning", unknown: "okänt innehåll",
+  };
+
+  document.getElementById("scanBtn").addEventListener("click", () => {
+    jmScan("/scan/auto", (d) => {
       setVal("fuel_quantity", d.fuel_quantity);
       setVal("per_unit_price", d.per_unit_price);
       setVal("total_amount", d.total_amount);
-      if (d.fuel_sub_type_id && window.jmSelectFuelSub) window.jmSelectFuelSub(d.fuel_sub_type_id);
-      showToast("Pump avläst - kontrollera värdena", "success");
-    });
-  });
-
-  document.getElementById("scanReceiptBtn").addEventListener("click", () => {
-    jmScan("/scan/receipt", (d) => {
-      setVal("total_amount", d.total_amount);
-      setVal("fuel_quantity", d.fuel_quantity);
-      setVal("per_unit_price", d.per_unit_price);
-      showToast("Kvitto avläst - kontrollera värdena", "success");
-    });
-  });
-
-  document.getElementById("scanOdoBtn").addEventListener("click", () => {
-    jmScan("/scan/odometer", (d) => {
       setVal("odo_reading", d.odo_reading);
-      showToast("Mätarställning avläst - kontrollera värdet", "success");
+      if (d.fuel_sub_type_id && window.jmSelectFuelSub) window.jmSelectFuelSub(d.fuel_sub_type_id);
+      const name = KIND_NAMES[d.kind] || "innehåll";
+      showToast(
+        "Avläste " + name + " - kontrollera värdena",
+        d.kind === "unknown" ? "warning" : "success"
+      );
     });
   });
 })();

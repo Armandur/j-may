@@ -60,76 +60,47 @@ async def _run_tool(image_bytes: bytes, system: str, tool: dict, text: str) -> d
     return {}
 
 
-async def scan_pump(image_bytes: bytes, grade_labels: list[str]) -> dict:
-    """Läs liter, pris/enhet, totalbelopp och ev. bränslegrad från en pumpskärm."""
+async def scan_auto(image_bytes: bytes, grade_labels: list[str]) -> dict:
+    """Klassificera bilden (pump/kvitto/odometer) och extrahera relevanta värden
+    i ett enda anrop. Returnerar 'kind' plus de fält som kunde läsas."""
     grade_prop = {
         "type": "string",
         "description": (
-            "Bränslegrad om den syns på skärmen. Använd ETT av: "
+            "Bränslegrad om den syns. Använd ETT av: "
             + ", ".join(grade_labels)
-            + ". Lämna tomt om graden inte tydligt framgår (vanligt - "
-            "oktantal väljs ofta på pumpen, inte på skärmen)."
+            + ". Lämna tomt annars."
         ),
     }
     tool = {
-        "name": "extract_pump",
-        "description": "Spara avlästa värden från en bensinpumps display",
+        "name": "extract_scan",
+        "description": "Klassificera bilden och spara avlästa värden",
         "input_schema": {
             "type": "object",
             "properties": {
-                "fuel_quantity": {"type": "number", "description": "Tankad mängd (liter/kWh/kg)"},
+                "kind": {
+                    "type": "string",
+                    "enum": ["pump", "receipt", "odometer", "unknown"],
+                    "description": "Vad bilden visar",
+                },
+                "fuel_quantity": {"type": "number", "description": "Tankad mängd (pump/kvitto)"},
                 "price_per_unit": {"type": "number", "description": "Pris per enhet"},
-                "total_amount": {"type": "number", "description": "Totalbelopp att betala"},
-                **({"fuel_grade": grade_prop} if grade_labels else {}),
-            },
-        },
-    }
-    system = (
-        "Du läser av en bensinpumps display. Extrahera de numeriska värdena "
-        "exakt. Gissa inte värden som inte syns - lämna fältet tomt då."
-    )
-    return await _run_tool(image_bytes, system, tool, "Läs av pumpskärmen.")
-
-
-async def scan_receipt(image_bytes: bytes) -> dict:
-    """Läs totalbelopp och mängd från ett tankningskvitto."""
-    tool = {
-        "name": "extract_receipt",
-        "description": "Spara avlästa värden från ett tankningskvitto",
-        "input_schema": {
-            "type": "object",
-            "properties": {
                 "total_amount": {"type": "number", "description": "Totalbelopp"},
-                "fuel_quantity": {"type": "number", "description": "Tankad mängd"},
-                "price_per_unit": {"type": "number", "description": "Pris per enhet om det anges"},
-            },
-        },
-    }
-    system = (
-        "Du läser av ett tankningskvitto. Extrahera totalbelopp och tankad "
-        "mängd. Lämna fält tomma om de inte framgår."
-    )
-    return await _run_tool(image_bytes, system, tool, "Läs av kvittot.")
-
-
-async def scan_odometer(image_bytes: bytes) -> dict:
-    """Läs mätarställningen från en instrumentpanel."""
-    tool = {
-        "name": "extract_odometer",
-        "description": "Spara avläst mätarställning",
-        "input_schema": {
-            "type": "object",
-            "properties": {
                 "odo_reading": {
                     "type": "integer",
-                    "description": "Totala mätarställningen (odometer), inte trippmätaren",
+                    "description": "Total mätarställning om instrumentpanel (ej trippmätare)",
                 },
+                **({"fuel_grade": grade_prop} if grade_labels else {}),
             },
+            "required": ["kind"],
         },
     }
     system = (
-        "Du läser av en bils instrumentpanel. Returnera den totala "
-        "mätarställningen (odometer) som ett heltal. Förväxla inte med "
-        "trippmätare (ofta kortare, med decimal)."
+        "Bilden är antingen (a) en bensinpumps display, (b) ett tankningskvitto, "
+        "eller (c) en bils instrumentpanel med mätarställning. Avgör vilket och "
+        "sätt 'kind'. Fyll bara i de fält du tydligt kan läsa - gissa aldrig. "
+        "För instrumentpanel: returnera den totala mätarställningen (odometer), "
+        "inte trippmätaren. Sätt kind='unknown' om bilden inte är någon av dessa."
     )
-    return await _run_tool(image_bytes, system, tool, "Läs av mätarställningen.")
+    return await _run_tool(image_bytes, system, tool, "Vad visar bilden och vilka värden kan du läsa?")
+
+
