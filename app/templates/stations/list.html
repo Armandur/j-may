@@ -120,7 +120,8 @@ utifrån din position.</p>
     status.textContent = `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`;
     document.getElementById("saveBtn").disabled = false;
   }
-  const m = jmStationMap("map", null, null, setPos);
+  const opts = {{ '{center: [' ~ map_center[0] ~ ',' ~ map_center[1] ~ ']}' if map_center else '{}' }};
+  const m = jmStationMap("map", null, null, setPos, opts);
   document.getElementById("locBtn").addEventListener("click", () => {
     status.textContent = "Hämtar position...";
     jmGetLocation((lat, lon) => m.setPosition(lat, lon));

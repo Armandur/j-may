@@ -21,6 +21,12 @@ async def list_stations(
         s.id: len(session.exec(select(Fillup).where(Fillup.filling_station_id == s.id)).all())
         for s in stations
     }
+    # Centrera add-formulärets karta på senast tillagda station så vyn inte
+    # hoppar tillbaka till Sverige-översikt efter att man sparat en plats.
+    recent = session.exec(
+        select(FillingStation).order_by(FillingStation.created_at.desc())
+    ).first()
+    map_center = [recent.latitude, recent.longitude] if recent else None
     return render(
         request,
         "stations/list.html",
@@ -29,6 +35,7 @@ async def list_stations(
             "counts": counts,
             "chains": ssvc.all_chains(session),
             "chain_names": ssvc.chain_names(session),
+            "map_center": map_center,
         },
         user=user,
     )

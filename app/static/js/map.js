@@ -4,10 +4,14 @@
 // jmStationMap(elId, lat, lon, onMove) -> { setPosition(lat, lon) }
 //   onMove(lat, lon) anropas när markören placeras eller dras.
 
-function jmStationMap(elId, lat, lon, onMove) {
+function jmStationMap(elId, lat, lon, onMove, opts = {}) {
   const hasPos = lat != null && lon != null && !(lat === 0 && lon === 0);
-  const start = hasPos ? [lat, lon] : [62.0, 15.0]; // mitt i Sverige som default
-  const map = L.map(elId).setView(start, hasPos ? 15 : 4);
+  // Startvy: markörens position om satt, annars opts.center (utan markör),
+  // annars mitt i Sverige.
+  let start = [62.0, 15.0], zoom = 4;
+  if (hasPos) { start = [lat, lon]; zoom = 15; }
+  else if (opts.center) { start = opts.center; zoom = opts.zoom || 13; }
+  const map = L.map(elId).setView(start, zoom);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: "© OpenStreetMap",

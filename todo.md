@@ -27,6 +27,14 @@ GENOMFÖRD (`app/services/validation.py`) för tankning, utgift och QR-snabb-
 tankning: mjuka varningar med "spara ändå" för lägre odometer, stort odo-hopp,
 avvikande förbrukning/mängd/pris.
 
+## Admin
+
+- **Admin-vy över alla bilar i systemet** (inte bara de knutna till eget
+  konto). Lista alla fordon oavsett ägare/medlemskap, med ägare/förare och
+  nyckeltal, och möjlighet att gå in på vilken bil som helst. (Admin ser
+  redan alla bilar i `/vehicles` via `vehicles_for_user`, men en dedikerad
+  admin-översikt - gärna under `/admin` - efterfrågas.)
+
 ## Notiser via meddelandetjänster
 
 - **Aktiva notiser när service-påminnelser förfaller** (kräver schemaläggare,
