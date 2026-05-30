@@ -5,8 +5,9 @@ from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
 from app.deps import get_session, require_auth, verify_csrf
-from app.models import Fillup, User, Vehicle
+from app.models import Fillup, FillingStation, User, Vehicle
 from app.services import fuel as fuelsvc
+from app.services import stations as ssvc
 from app.services import vehicles as vsvc
 from app.services.stats import fillup_consumptions
 from app.templates_setup import flash, render
@@ -48,6 +49,16 @@ async def list_fillups(
     labels = {
         f.id: fuelsvc.subtype_label(session, f.fuel_sub_type_id) for f in fillups
     }
+    station_cache: dict[int, str] = {}
+    station_labels: dict[int, str | None] = {}
+    for f in fillups:
+        if not f.filling_station_id:
+            station_labels[f.id] = None
+            continue
+        if f.filling_station_id not in station_cache:
+            st = session.get(FillingStation, f.filling_station_id)
+            station_cache[f.filling_station_id] = st.name if st else None
+        station_labels[f.id] = station_cache[f.filling_station_id]
     return render(
         request,
         "fillups/list.html",
@@ -56,6 +67,7 @@ async def list_fillups(
             "fillups": fillups,
             "consumptions": consumptions,
             "labels": labels,
+            "station_labels": station_labels,
         },
         user=user,
     )
@@ -76,6 +88,7 @@ async def new_fillup(
             "vehicle": vehicle,
             "fillup": None,
             "fuel_json": fuelsvc.active_grouped_json(session),
+            "stations": ssvc.all_stations(session),
             "today": datetime.now().strftime("%Y-%m-%dT%H:%M"),
         },
         user=user,
@@ -88,6 +101,7 @@ async def create_fillup(
     vehicle_id: int,
     date: str = Form(""),
     fuel_sub_type_id: str = Form(""),
+    filling_station_id: str = Form(""),
     fuel_quantity: float = Form(...),
     per_unit_price: str = Form(""),
     total_amount: str = Form(""),
@@ -106,6 +120,7 @@ async def create_fillup(
         user_id=user.id,
         date=_parse_date(date),
         fuel_sub_type_id=int(fuel_sub_type_id) if fuel_sub_type_id else None,
+        filling_station_id=int(filling_station_id) if filling_station_id else None,
         fuel_unit=vehicle.fuel_unit,
         fuel_quantity=fuel_quantity,
         per_unit_price=per_unit,
@@ -141,6 +156,7 @@ async def edit_fillup(
             "vehicle": vehicle,
             "fillup": fillup,
             "fuel_json": fuelsvc.active_grouped_json(session),
+            "stations": ssvc.all_stations(session),
             "today": fillup.date.strftime("%Y-%m-%dT%H:%M"),
         },
         user=user,
@@ -153,6 +169,7 @@ async def update_fillup(
     fillup_id: int,
     date: str = Form(""),
     fuel_sub_type_id: str = Form(""),
+    filling_station_id: str = Form(""),
     fuel_quantity: float = Form(...),
     per_unit_price: str = Form(""),
     total_amount: str = Form(""),
@@ -171,6 +188,7 @@ async def update_fillup(
     total, per_unit = _resolve_amounts(fuel_quantity, per_unit_price, total_amount)
     fillup.date = _parse_date(date)
     fillup.fuel_sub_type_id = int(fuel_sub_type_id) if fuel_sub_type_id else None
+    fillup.filling_station_id = int(filling_station_id) if filling_station_id else None
     fillup.fuel_quantity = fuel_quantity
     fillup.per_unit_price = per_unit
     fillup.total_amount = total

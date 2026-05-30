@@ -64,6 +64,33 @@
   </div>
 
   <div class="mb-3">
+    <label class="form-label" for="filling_station_id">Mack</label>
+    <div class="input-group">
+      <select class="form-select" id="filling_station_id" name="filling_station_id">
+        <option value="">- ingen -</option>
+        {% for s in stations %}
+        <option value="{{ s.id }}" {% if fillup and fillup.filling_station_id == s.id %}selected{% endif %}>
+          {{ s.name }}{% if s.brand %} ({{ s.brand }}){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-secondary" type="button" id="nearBtn">📍 Nära mig</button>
+    </div>
+    <div class="form-text" id="stationStatus"></div>
+    <button class="btn btn-sm btn-outline-secondary mt-2" type="button"
+            data-bs-toggle="collapse" data-bs-target="#newStation">Lägg till ny mack här</button>
+    <div class="collapse mt-2" id="newStation">
+      <div class="row g-2 align-items-end">
+        <div class="col-sm-5"><input class="form-control form-control-sm" id="newName" placeholder="Namn"></div>
+        <div class="col-sm-3"><input class="form-control form-control-sm" id="newBrand" placeholder="Märke (valfritt)"></div>
+        <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100" type="button" id="newLocBtn">Min plats</button></div>
+        <div class="col-sm-2"><button class="btn btn-sm btn-primary w-100" type="button" id="newSaveBtn" disabled>Spara</button></div>
+      </div>
+      <div class="form-text" id="newStatus">Hämta din plats för att spara macken.</div>
+    </div>
+  </div>
+
+  <div class="mb-3">
     <label class="form-label" for="comments">Kommentar</label>
     <textarea class="form-control" id="comments" name="comments" rows="2">{{ fillup.comments or '' if fillup else '' }}</textarea>
   </div>
@@ -110,6 +137,68 @@
     const g = groups.find((x) => x.subs.some((s) => String(s.id) === String(preselect)));
     if (g) { catSel.value = g.id; fillGrades(g.id, preselect); }
   }
+})();
+</script>
+<script src="/static/js/stations.js"></script>
+<script>
+(function () {
+  const sel = document.getElementById("filling_station_id");
+  const status = document.getElementById("stationStatus");
+  const csrf = "{{ csrf_token }}";
+
+  document.getElementById("nearBtn").addEventListener("click", () => {
+    status.textContent = "Hämtar position...";
+    jmGetLocation(async (lat, lon) => {
+      const res = await fetch(`/stations/nearby?lat=${lat}&lon=${lon}`);
+      const list = await res.json();
+      if (!list.length) {
+        status.textContent = "Inga sparade mackar i närheten - lägg till en nedan.";
+        return;
+      }
+      sel.innerHTML = '<option value="">- ingen -</option>';
+      list.forEach((s) => {
+        const o = document.createElement("option");
+        o.value = s.id;
+        o.textContent = `${s.name}${s.brand ? " (" + s.brand + ")" : ""} - ${jmFormatDistance(s.distance_m)}`;
+        sel.appendChild(o);
+      });
+      sel.value = String(list[0].id);
+      status.textContent = `Närmast: ${list[0].name} (${jmFormatDistance(list[0].distance_m)})`;
+    });
+  });
+
+  let newLat = null, newLon = null;
+  const newStatus = document.getElementById("newStatus");
+  document.getElementById("newLocBtn").addEventListener("click", () => {
+    newStatus.textContent = "Hämtar position...";
+    jmGetLocation((lat, lon, acc) => {
+      newLat = lat; newLon = lon;
+      newStatus.textContent = `Position: ${lat.toFixed(5)}, ${lon.toFixed(5)} (±${Math.round(acc)} m)`;
+      document.getElementById("newSaveBtn").disabled = false;
+    });
+  });
+  document.getElementById("newSaveBtn").addEventListener("click", async () => {
+    const name = document.getElementById("newName").value.trim();
+    if (!name) { showToast("Ange ett namn", "danger"); return; }
+    if (newLat == null) { showToast("Hämta plats först", "danger"); return; }
+    const fd = new FormData();
+    fd.append("name", name);
+    fd.append("brand", document.getElementById("newBrand").value);
+    fd.append("latitude", newLat);
+    fd.append("longitude", newLon);
+    fd.append("ajax", "1");
+    fd.append("csrf_token", csrf);
+    const res = await fetch("/stations", { method: "POST", body: fd });
+    if (!res.ok) { showToast("Kunde inte spara macken", "danger"); return; }
+    const s = await res.json();
+    const o = document.createElement("option");
+    o.value = s.id;
+    o.textContent = `${s.name}${s.brand ? " (" + s.brand + ")" : ""}`;
+    o.selected = true;
+    sel.appendChild(o);
+    showToast("Mack tillagd och vald", "success");
+    newStatus.textContent = "Sparad och vald.";
+  });
 })();
 </script>
 {% endblock %}

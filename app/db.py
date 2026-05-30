@@ -11,6 +11,7 @@ from app.config import settings
 from app.models import (  # noqa: F401
     Expense,
     Fillup,
+    FillingStation,
     FuelSubType,
     FuelType,
     User,
@@ -65,6 +66,9 @@ def _ensure_column_guards() -> None:
         ],
         "users": [
             ("consumption_unit", "VARCHAR DEFAULT 'l_per_mil'"),
+        ],
+        "fillups": [
+            ("filling_station_id", "INTEGER REFERENCES filling_stations(id)"),
         ],
     }
 

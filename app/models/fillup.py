@@ -15,6 +15,7 @@ class Fillup(SQLModel, table=True):
     date: datetime = Field(default_factory=datetime.utcnow, index=True)
 
     fuel_sub_type_id: int | None = Field(default=None, foreign_key="fuel_sub_types.id")
+    filling_station_id: int | None = Field(default=None, foreign_key="filling_stations.id")
     fuel_unit: FuelUnit = Field(default=FuelUnit.LITRE, sa_type=String)
     fuel_quantity: float
     per_unit_price: float

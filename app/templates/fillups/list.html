@@ -31,7 +31,10 @@
     <tbody>
       {% for f in fillups %}
       <tr>
-        <td>{{ f.date.strftime("%Y-%m-%d") }} {{ ui.source_badge(f.source) }}</td>
+        <td>
+          {{ f.date.strftime("%Y-%m-%d") }} {{ ui.source_badge(f.source) }}
+          {% if station_labels.get(f.id) %}<div class="small text-muted">{{ station_labels[f.id] }}</div>{% endif %}
+        </td>
         <td>{{ f.odo_reading }}</td>
         <td>{{ labels[f.id] or "-" }}{% if not f.is_tank_full %} <span class="badge bg-warning text-dark">delvis</span>{% endif %}</td>
         <td class="text-end">{{ "%.2f"|format(f.fuel_quantity) }}</td>
