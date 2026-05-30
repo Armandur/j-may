@@ -31,16 +31,16 @@ from app.seed import seed_fuel_types, seed_initial_admin
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     setup_logging()
-    logger.info("Startar James May ({})", settings.app_env)
+    logger.info("Startar J May ({})", settings.app_env)
     init_db()
     seed_initial_admin()
     seed_fuel_types()
     yield
-    logger.info("Stoppar James May")
+    logger.info("Stoppar J May")
 
 
 app = FastAPI(
-    title="James May",
+    title="J May",
     version="0.1.0",
     lifespan=lifespan,
 )

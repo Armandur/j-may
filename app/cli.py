@@ -7,7 +7,7 @@ from app.auth import create_user
 from app.db import engine, init_db, reset_db
 from app.models.enums import Role
 
-app = typer.Typer(help="James May - administrationsverktyg")
+app = typer.Typer(help="J May - administrationsverktyg")
 
 
 @app.command("init-db")
