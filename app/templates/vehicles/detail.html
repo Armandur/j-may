@@ -173,19 +173,19 @@
 jmLineChart("consChart", [{
   label: "Förbrukning", data: {{ consumption_points|tojson }},
   borderColor: "{{ vehicle.color or '#0d6efd' }}", backgroundColor: "{{ vehicle.color or '#0d6efd' }}", tension: 0.2
-}], {yLabel: "{{ clabel }}"});
+}], {yLabel: "{{ clabel }}", unit: "{{ clabel }}"});
 {% endif %}
 {% if price_points %}
 jmLineChart("priceChart", [{
   label: "Pris", data: {{ price_points|tojson }},
   borderColor: "#198754", backgroundColor: "#198754", tension: 0.2
-}], {yLabel: "kr/{{ fuel }}", beginAtZero: false});
+}], {yLabel: "kr/{{ fuel }}", unit: "kr/{{ fuel }}", beginAtZero: false});
 {% endif %}
 {% if monthly.labels %}
 jmStackedBar("costChart", {{ monthly.labels|tojson }}, [
   {label: "Bränsle", data: {{ monthly.fuel|tojson }}, backgroundColor: "#0d6efd"},
   {label: "Övrigt", data: {{ monthly.expense|tojson }}, backgroundColor: "#fd7e14"}
-]);
+], {unit: "kr"});
 {% endif %}
 </script>
 {% endif %}

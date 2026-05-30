@@ -29,6 +29,10 @@ function jmLineChart(canvasId, datasets, opts = {}) {
         tooltip: {
           callbacks: {
             title: (items) => jmDateTick(items[0].parsed.x),
+            label: (item) => {
+              const base = item.dataset.label ? item.dataset.label + ": " : "";
+              return base + item.parsed.y + (opts.unit ? " " + opts.unit : "");
+            },
           },
         },
       },
@@ -36,7 +40,7 @@ function jmLineChart(canvasId, datasets, opts = {}) {
   });
 }
 
-function jmStackedBar(canvasId, labels, series) {
+function jmStackedBar(canvasId, labels, series, opts = {}) {
   const el = document.getElementById(canvasId);
   if (!el || !labels.length) return null;
   return new Chart(el, {
@@ -48,6 +52,16 @@ function jmStackedBar(canvasId, labels, series) {
       scales: {
         x: { stacked: true },
         y: { stacked: true, beginAtZero: true },
+      },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: (item) => {
+              const base = item.dataset.label ? item.dataset.label + ": " : "";
+              return base + item.parsed.y + (opts.unit ? " " + opts.unit : "");
+            },
+          },
+        },
       },
     },
   });

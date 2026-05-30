@@ -52,7 +52,8 @@
 <script src="/static/js/chart.umd.min.js"></script>
 <script src="/static/js/charts.js"></script>
 <script>
-  jmLineChart("consumptionChart", {{ consumption_datasets|tojson }}, {yLabel: "{{ consumption_label('litre', user.distance_unit, user.consumption_unit) }}"});
+  {% set clabel = consumption_label('litre', user.distance_unit, user.consumption_unit) %}
+  jmLineChart("consumptionChart", {{ consumption_datasets|tojson }}, {yLabel: "{{ clabel }}", unit: "{{ clabel }}"});
 </script>
 {% endif %}
 {% endblock %}
