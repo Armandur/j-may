@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "_macros.html" as ui %}
 {% block title %}Tankningar - {{ vehicle.nickname }}{% endblock %}
 
 {% set fuel = fuel_unit_label(vehicle.fuel_unit) %}
@@ -32,7 +31,7 @@
       {% for f in fillups %}
       <tr>
         <td>
-          {{ f.date.strftime("%Y-%m-%d") }} {{ ui.source_badge(f.source) }}
+          {{ f.date.strftime("%Y-%m-%d") }}
           {% if station_labels.get(f.id) %}<div class="small text-muted">{{ station_labels[f.id] }}</div>{% endif %}
         </td>
         <td>{{ f.odo_reading }}</td>

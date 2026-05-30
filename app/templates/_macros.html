@@ -8,8 +8,3 @@
          {% if required %}required{% endif %}>
 </div>
 {% endmacro %}
-
-{% macro source_badge(source) %}
-{% if source == "scan" %}<span class="badge bg-info text-dark">skannad</span>
-{% else %}<span class="badge bg-secondary">manuell</span>{% endif %}
-{% endmacro %}

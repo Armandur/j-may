@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% import "_macros.html" as ui %}
 {% block title %}{{ vehicle.nickname }} - James May{% endblock %}
 
 {% set dist = distance_unit_label(vehicle.distance_unit) %}
@@ -91,7 +90,7 @@
       {% for f in recent_fillups %}
       <li class="list-group-item d-flex justify-content-between">
         <span>{{ f.date.strftime("%Y-%m-%d") }} · {{ "%.2f"|format(f.fuel_quantity) }} {{ fuel }}</span>
-        <span>{{ "%.0f"|format(f.total_amount) }} kr {{ ui.source_badge(f.source) }}</span>
+        <span>{{ "%.0f"|format(f.total_amount) }} kr</span>
       </li>
       {% endfor %}
     </ul>
@@ -110,7 +109,7 @@
       {% for e in recent_expenses %}
       <li class="list-group-item d-flex justify-content-between">
         <span>{{ e.date.strftime("%Y-%m-%d") }} · {{ e.expense_type }}</span>
-        <span>{{ "%.0f"|format(e.amount) }} kr {{ ui.source_badge(e.source) }}</span>
+        <span>{{ "%.0f"|format(e.amount) }} kr</span>
       </li>
       {% endfor %}
     </ul>
