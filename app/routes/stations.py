@@ -126,6 +126,49 @@ async def delete_chain(
     return RedirectResponse("/stations", status_code=302)
 
 
+@router.get("/stations/{station_id}/edit")
+async def edit_station_form(
+    request: Request,
+    station_id: int,
+    user: User = Depends(require_auth),
+    session: Session = Depends(get_session),
+):
+    station = session.get(FillingStation, station_id)
+    if not station:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Stationen finns inte")
+    return render(
+        request,
+        "stations/edit.html",
+        {"station": station, "chains": ssvc.all_chains(session)},
+        user=user,
+    )
+
+
+@router.post("/stations/{station_id}/edit")
+async def edit_station(
+    request: Request,
+    station_id: int,
+    name: str = Form(...),
+    latitude: float = Form(...),
+    longitude: float = Form(...),
+    chain_id: str = Form(""),
+    user: User = Depends(require_auth),
+    session: Session = Depends(get_session),
+    _: None = Depends(verify_csrf),
+):
+    station = session.get(FillingStation, station_id)
+    if not station:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Stationen finns inte")
+    station.name = name.strip()
+    station.latitude = latitude
+    station.longitude = longitude
+    station.chain_id = int(chain_id) if chain_id else None
+    session.add(station)
+    session.commit()
+    flash(request, "Stationen uppdaterad", "success")
+    return RedirectResponse("/stations", status_code=302)
+
+
 @router.post("/stations/{station_id}/delete")
 async def delete_station(
     request: Request,

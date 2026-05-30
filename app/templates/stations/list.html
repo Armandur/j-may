@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Stationer - J May{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">{% endblock %}
 
 {% block content %}
 <h1 class="h3 mb-3">Stationer</h1>
@@ -23,6 +24,7 @@ utifrån din position.</p>
         </td>
         <td>{{ counts[s.id] }}</td>
         <td class="text-end">
+          <a class="btn btn-sm btn-outline-secondary" href="/stations/{{ s.id }}/edit">Redigera</a>
           <form method="post" action="/stations/{{ s.id }}/delete" class="d-inline"
                 onsubmit="return confirm('Ta bort stationen? Tankningar behålls men tappar kopplingen.');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -63,7 +65,8 @@ utifrån din position.</p>
             <button class="btn btn-outline-primary w-100" type="button" id="locBtn">Använd min plats</button>
           </div>
           <div class="col-12">
-            <span id="locStatus" class="small text-muted">Ingen position hämtad än.</span>
+            <div id="map" style="height:300px;border-radius:6px;overflow:hidden"></div>
+            <div class="form-text">Hämta din plats, eller klicka/dra på kartan för att sätta positionen. <span id="locStatus"></span></div>
           </div>
           <div class="col-12">
             <button class="btn btn-primary" type="submit" id="saveBtn" disabled>Spara station</button>
@@ -105,18 +108,22 @@ utifrån din position.</p>
 {% endblock %}
 
 {% block scripts %}
+<script src="/static/leaflet/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
 <script src="/static/js/stations.js"></script>
 <script>
 (function () {
   const status = document.getElementById("locStatus");
+  function setPos(lat, lon) {
+    document.getElementById("lat").value = lat;
+    document.getElementById("lon").value = lon;
+    status.textContent = `${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`;
+    document.getElementById("saveBtn").disabled = false;
+  }
+  const m = jmStationMap("map", null, null, setPos);
   document.getElementById("locBtn").addEventListener("click", () => {
     status.textContent = "Hämtar position...";
-    jmGetLocation((lat, lon, acc) => {
-      document.getElementById("lat").value = lat;
-      document.getElementById("lon").value = lon;
-      status.textContent = `Position: ${lat.toFixed(5)}, ${lon.toFixed(5)} (±${Math.round(acc)} m)`;
-      document.getElementById("saveBtn").disabled = false;
-    });
+    jmGetLocation((lat, lon) => m.setPosition(lat, lon));
   });
 })();
 </script>

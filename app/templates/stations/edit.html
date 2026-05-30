@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Redigera station - J May{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/leaflet/leaflet.css">{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Redigera station</h1>
+
+<form method="post" action="/stations/{{ station.id }}/edit" class="col-lg-8">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" id="lat" name="latitude" value="{{ station.latitude }}">
+  <input type="hidden" id="lon" name="longitude" value="{{ station.longitude }}">
+
+  <div class="row">
+    <div class="col-sm-6 mb-3">
+      <label class="form-label" for="name">Namn</label>
+      <input class="form-control" id="name" name="name" value="{{ station.name }}" required>
+    </div>
+    <div class="col-sm-6 mb-3">
+      <label class="form-label" for="chain_id">Kedja</label>
+      <select class="form-select" id="chain_id" name="chain_id">
+        <option value="">- ingen -</option>
+        {% for ch in chains %}
+        <option value="{{ ch.id }}" {% if station.chain_id == ch.id %}selected{% endif %}>{{ ch.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="mb-2">
+    <label class="form-label">Position</label>
+    <div id="map" style="height:340px;border-radius:6px;overflow:hidden"></div>
+    <div class="form-text">Dra markören eller klicka på kartan för att justera. <span id="coords"></span></div>
+    <button class="btn btn-sm btn-outline-primary mt-1" type="button" id="locBtn">Använd min plats</button>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary" type="submit">Spara</button>
+    <a class="btn btn-outline-secondary" href="/stations">Avbryt</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/leaflet/leaflet.js"></script>
+<script src="/static/js/map.js"></script>
+<script src="/static/js/stations.js"></script>
+<script>
+(function () {
+  const latEl = document.getElementById("lat");
+  const lonEl = document.getElementById("lon");
+  const coords = document.getElementById("coords");
+  function show(la, lo) {
+    latEl.value = la; lonEl.value = lo;
+    coords.textContent = `${(+la).toFixed(5)}, ${(+lo).toFixed(5)}`;
+  }
+  show(latEl.value, lonEl.value);
+  const m = jmStationMap("map", parseFloat(latEl.value), parseFloat(lonEl.value), show);
+  document.getElementById("locBtn").addEventListener("click", () => {
+    jmGetLocation((la, lo) => m.setPosition(la, lo));
+  });
+})();
+</script>
+{% endblock %}

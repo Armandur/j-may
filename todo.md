@@ -4,12 +4,9 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
 
 ## Stationer
 
-- **Redigera stationens position genom att dra punkten på en karta.**
-  Visa stationen som en markör på en karta (Leaflet + OSM-tiles) och låt
-  användaren dra markören för att justera lat/lon. Spara via en
-  uppdaterings-endpoint. Gäller både redigering av befintlig station och
-  finjustering direkt efter att man hämtat GPS-position (GPS kan vara
-  några tiotal meter fel).
+- ~~Redigera stationens position genom att dra punkten på en karta.~~
+  GENOMFÖRD: Leaflet-karta med dragbar markör på lägg-till-formuläret och
+  ny redigeringssida (`stations/edit.html`), `map.js`-hjälpare.
 - **OSM-matchning av stationer** (medvetet uppskjutet från Fas 3). Matcha
   sparade stationer mot OpenStreetMap (Overpass `amenity=fuel`) för att
   fylla i `osm_id` och kedja/märke automatiskt. Kolumnen `osm_id` finns
