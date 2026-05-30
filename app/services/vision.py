@@ -9,7 +9,7 @@ import base64
 from anthropic import AsyncAnthropic
 from loguru import logger
 
-from app.config import settings
+from app.services import app_settings
 
 
 class VisionError(Exception):
@@ -17,16 +17,19 @@ class VisionError(Exception):
 
 
 def _client() -> AsyncAnthropic:
-    if not settings.anthropic_api_key:
-        raise VisionError("Vision är inte konfigurerad - sätt ANTHROPIC_API_KEY")
-    return AsyncAnthropic(api_key=settings.anthropic_api_key)
+    api_key = app_settings.get_anthropic_api_key()
+    if not api_key:
+        raise VisionError(
+            "Vision är inte konfigurerad - sätt API-nyckel i /admin eller ANTHROPIC_API_KEY"
+        )
+    return AsyncAnthropic(api_key=api_key)
 
 
 async def _run_tool(image_bytes: bytes, system: str, tool: dict, text: str) -> dict:
     client = _client()
     b64 = base64.standard_b64encode(image_bytes).decode("ascii")
     response = await client.messages.create(
-        model=settings.claude_model,
+        model=app_settings.get_claude_model(),
         max_tokens=512,
         system=system,
         tools=[tool],

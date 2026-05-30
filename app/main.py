@@ -21,6 +21,7 @@ from app.routes import scan as scan_routes
 from app.routes import stations as stations_routes
 from app.routes import vehicles as vehicles_routes
 from app.routes.admin import fuel_types as admin_fuel_types_routes
+from app.routes.admin import settings as admin_settings_routes
 from app.routes.admin import users as admin_users_routes
 from app.seed import seed_fuel_types, seed_initial_admin
 
@@ -64,6 +65,7 @@ app.include_router(scan_routes.router)
 app.include_router(profile_routes.router)
 app.include_router(admin_users_routes.router)
 app.include_router(admin_fuel_types_routes.router)
+app.include_router(admin_settings_routes.router)
 
 
 @app.exception_handler(StarletteHTTPException)

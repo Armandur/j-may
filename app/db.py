@@ -9,6 +9,7 @@ from app.config import settings
 
 # Importera alla modeller så SQLModel.metadata känner till dem.
 from app.models import (  # noqa: F401
+    AppSetting,
     Expense,
     Fillup,
     FillingStation,

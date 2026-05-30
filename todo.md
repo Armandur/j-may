@@ -21,9 +21,6 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
   formuläret idag; bilden arkiveras inte. Lägg till en Attachment-modell och
   koppla pump-/kvitto-/odometerbilder till tankningen om man vill kunna gå
   tillbaka och granska originalet.
-- **AppSetting-tabell för runtime-konfig.** API-nyckel och Claude-modell läses
-  nu från env (`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`). En AppSetting-tabell skulle
-  låta admin byta modell/nyckel via UI utan omstart.
 - **Auto-fångstens trösklar** (skärpa/rörelse i `scanner.js`) är gissade och
   otestade på riktig hårdvara - justera efter test på telefon.
 

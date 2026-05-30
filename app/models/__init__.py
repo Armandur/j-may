@@ -1,3 +1,4 @@
+from app.models.app_setting import AppSetting
 from app.models.expense import Expense
 from app.models.fillup import Fillup
 from app.models.filling_station import FillingStation
@@ -7,6 +8,7 @@ from app.models.user import User
 from app.models.vehicle import UserVehicle, Vehicle
 
 __all__ = [
+    "AppSetting",
     "Expense",
     "Fillup",
     "FillingStation",

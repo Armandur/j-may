@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Admin - inställningar{% endblock %}
+
+{% block content %}
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link" href="/admin">Användare</a></li>
+  <li class="nav-item"><a class="nav-link" href="/admin/fuel-types">Bränsletyper</a></li>
+  <li class="nav-item"><a class="nav-link active" href="/admin/settings">Inställningar</a></li>
+</ul>
+
+<h1 class="h3 mb-3">Vision-inställningar</h1>
+<p class="text-muted">Styr Claude-modellen och API-nyckeln för kameraskanning.
+Sparas i databasen och används direkt; saknas värde används <code>.env</code>.</p>
+
+<form method="post" action="/admin/settings" class="col-lg-7">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="claude_model">Claude-modell</label>
+    <input class="form-control" id="claude_model" name="claude_model" value="{{ db_model or '' }}"
+           placeholder="{{ env_model }}" list="modelOptions">
+    <datalist id="modelOptions">
+      <option value="claude-haiku-4-5">
+      <option value="claude-sonnet-4-6">
+      <option value="claude-opus-4-8">
+    </datalist>
+    <div class="form-text">
+      Aktiv modell: <strong>{{ model }}</strong>. Lämna tomt för env-värdet
+      (<code>{{ env_model }}</code>). Höj till Sonnet om sjusegmentsdisplayer läses fel.
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="api_key">Anthropic API-nyckel</label>
+    <div class="mb-1">
+      {% if key_set %}
+      <span class="badge bg-success">satt ({{ key_masked }})</span>
+      <span class="text-muted small">källa: {{ key_source }}</span>
+      {% else %}
+      <span class="badge bg-warning text-dark">ej satt</span>
+      <span class="text-muted small">skanning fungerar inte förrän en nyckel anges</span>
+      {% endif %}
+    </div>
+    <input class="form-control" id="api_key" name="api_key" type="password" autocomplete="off"
+           placeholder="Klistra in ny nyckel för att ändra (lämna tomt = oförändrad)">
+    {% if key_source == "databas" %}
+    <div class="form-check mt-2">
+      <input class="form-check-input" type="checkbox" id="clear_key" name="clear_key" value="true">
+      <label class="form-check-label small" for="clear_key">Rensa sparad nyckel (faller tillbaka på env)</label>
+    </div>
+    {% endif %}
+  </div>
+
+  <button class="btn btn-primary" type="submit">Spara</button>
+</form>
+{% endblock %}
