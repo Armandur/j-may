@@ -20,6 +20,13 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
   tillbaka och granska originalet.
 - **Auto-fångstens trösklar** (skärpa/rörelse i `scanner.js`) är gissade och
   otestade på riktig hårdvara - justera efter test på telefon.
+- **Skanna stationens prisskylt (reklamstolpen)** utan koppling till en
+  tankning. Läs av de annonserade priserna per bränslegrad från pris-pylonen
+  och spara som prisobservation på stationen (egen tabell, t.ex.
+  StationPrice: station_id, fuel_sub_type/grad, pris, datum). Ger prishistorik
+  per station och möjlighet att jämföra mackar - skilt från faktiska
+  tankningar. Återanvänd vision (`/scan/auto` får ett nytt kind, eller eget
+  läge) plus en koppling till vald/närmaste station.
 
 ## Rimlighetskontroll av inmatade värden
 
