@@ -12,6 +12,7 @@ from app.config import settings
 from app.db import init_db
 from app.logging_setup import setup_logging
 from app.middleware import EnsureCSRFTokenMiddleware
+from app.routes import alerts as alerts_routes
 from app.routes import auth as auth_routes
 from app.routes import expenses as expenses_routes
 from app.routes import fillups as fillups_routes
@@ -61,6 +62,7 @@ app.include_router(auth_routes.router)
 app.include_router(vehicles_routes.router)
 app.include_router(fillups_routes.router)
 app.include_router(expenses_routes.router)
+app.include_router(alerts_routes.router)
 app.include_router(stations_routes.router)
 app.include_router(scan_routes.router)
 app.include_router(qr_routes.router)

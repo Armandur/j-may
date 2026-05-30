@@ -37,6 +37,15 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
   Visa som inline-varning man kan bekräfta - blockera inte hårt (kan vara
   legitimt: mätarbyte, släpkörning, dunktankning).
 
+## Notiser via meddelandetjänster
+
+- **Aktiva notiser när service-påminnelser förfaller** (kräver schemaläggare,
+  som vi medvetet hållit borta hittills). Stöd för flera kanaler: e-post
+  (SMTP/Lettermint enligt standardstacken), och push via t.ex. ntfy,
+  Telegram, Pushover eller Discord-webhook. Konfigureras per användare/bil.
+  Idag beräknas förfallostatus bara vid sidladdning (Fas 6) - detta lägger
+  till utskick.
+
 ## Kvarvarande faser (se plan)
 
 - **Fas 4** - Live-kameraskanning (pump, kvitto, odometer) via Claude Vision.

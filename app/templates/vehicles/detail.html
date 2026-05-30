@@ -54,6 +54,81 @@
   </div></div></div>
 </div>
 
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">Påminnelser</h2>
+      <button class="btn btn-sm btn-outline-primary" type="button"
+              data-bs-toggle="collapse" data-bs-target="#newAlert">Ny påminnelse</button>
+    </div>
+
+    {% if alerts %}
+    <ul class="list-group mb-3">
+      {% for a in alerts %}
+      {% set st = alert_status[a.id] %}
+      <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <span class="fw-semibold">{{ a.title }}</span>
+          {% if st.state == "overdue" %}<span class="badge bg-danger">{{ st.label }}</span>
+          {% elif st.state == "soon" %}<span class="badge bg-warning text-dark">{{ st.label }}</span>
+          {% else %}<span class="badge bg-secondary">{{ st.label }}</span>{% endif %}
+          {% if a.notes %}<div class="small text-muted">{{ a.notes }}</div>{% endif %}
+          <div class="small text-muted">
+            {% if a.distance_interval %}var {{ a.distance_interval }} {{ dist }}{% endif %}
+            {% if a.month_interval %}{% if a.distance_interval %}·{% endif %} var {{ a.month_interval }} mån{% endif %}
+            {% if not a.is_recurring %}engång{% endif %}
+          </div>
+        </div>
+        <div class="d-flex gap-1">
+          <form method="post" action="/alerts/{{ a.id }}/complete" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-success" type="submit">Utförd</button>
+          </form>
+          <form method="post" action="/alerts/{{ a.id }}/delete" class="d-inline"
+                onsubmit="return confirm('Ta bort påminnelsen?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn btn-sm btn-outline-danger" type="submit">×</button>
+          </form>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-muted small fst-italic">Inga påminnelser. Lägg till t.ex. oljebyte eller besiktning.</p>
+    {% endif %}
+
+    <div class="collapse" id="newAlert">
+      <form method="post" action="/vehicles/{{ vehicle.id }}/alerts" class="border rounded p-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="mb-2">
+          <label class="form-label small mb-0" for="al_title">Titel *</label>
+          <input class="form-control" id="al_title" name="title" placeholder="t.ex. Oljebyte" required>
+        </div>
+        <div class="row g-2">
+          <div class="col-sm-4">
+            <label class="form-label small mb-0" for="al_dist">Var X {{ dist }}</label>
+            <input class="form-control" id="al_dist" name="distance_interval" type="number" placeholder="t.ex. 15000">
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label small mb-0" for="al_month">Var X månader</label>
+            <input class="form-control" id="al_month" name="month_interval" type="number" placeholder="t.ex. 6">
+          </div>
+          <div class="col-sm-4">
+            <label class="form-label small mb-0" for="al_date">Eller fast datum</label>
+            <input class="form-control" id="al_date" name="due_date" type="date">
+          </div>
+        </div>
+        <div class="form-text mb-2">Ange distans, tidsintervall (återkommande) eller ett fast engångsdatum.</div>
+        <div class="mb-2">
+          <label class="form-label small mb-0" for="al_notes">Kommentar</label>
+          <input class="form-control" id="al_notes" name="notes">
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Skapa påminnelse</button>
+      </form>
+    </div>
+  </div>
+</div>
+
 {% if consumption_points or price_points or monthly.labels %}
 <div class="row g-3 mb-4">
   {% if consumption_points %}

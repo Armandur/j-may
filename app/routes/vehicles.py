@@ -5,7 +5,8 @@ from sqlmodel import Session, select
 from app.auth import get_user_by_username
 from app.deps import get_session, require_auth, verify_csrf
 from app.models import Expense, Fillup, User, Vehicle, VehicleAccessToken
-from app.models.enums import DistanceUnit, FuelUnit
+from app.models.enums import DISTANCE_UNIT_LABEL, DistanceUnit, FuelUnit
+from app.services import alerts as asvc
 from app.services import charts as chartsvc
 from app.services import fuel as fuelsvc
 from app.services import vehicles as vsvc
@@ -38,8 +39,14 @@ async def list_vehicles(
 ):
     vehicles = vsvc.vehicles_for_user(session, user)
     stats = {v.id: vehicle_stats(session, v.id) for v in vehicles}
+    overdue = {
+        v.id: asvc.overdue_count(session, v.id, stats[v.id].latest_odo) for v in vehicles
+    }
     return render(
-        request, "vehicles/list.html", {"vehicles": vehicles, "stats": stats}, user=user
+        request,
+        "vehicles/list.html",
+        {"vehicles": vehicles, "stats": stats, "overdue": overdue},
+        user=user,
     )
 
 
@@ -137,6 +144,13 @@ async def vehicle_detail(
         .order_by(Expense.date.desc())
         .limit(5)
     ).all()
+    from datetime import date
+
+    dist_label = DISTANCE_UNIT_LABEL.get(vehicle.distance_unit, "km")
+    alerts = asvc.active_alerts(session, vehicle_id)
+    alert_status = {
+        a.id: asvc.alert_status(a, stats.latest_odo, date.today(), dist_label) for a in alerts
+    }
     members = vsvc.members_of(session, vehicle_id)
     qr_tokens = session.exec(
         select(VehicleAccessToken)
@@ -154,6 +168,8 @@ async def vehicle_detail(
             "recent_expenses": recent_expenses,
             "members": members,
             "qr_tokens": qr_tokens,
+            "alerts": alerts,
+            "alert_status": alert_status,
             "is_owner": vsvc.user_is_owner(session, user, vehicle_id),
             "consumption_points": chartsvc.consumption_points(
                 session, vehicle_id, user.consumption_unit

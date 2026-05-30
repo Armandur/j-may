@@ -20,6 +20,7 @@ from app.models import (  # noqa: F401
     UserVehicle,
     Vehicle,
     VehicleAccessToken,
+    VehicleAlert,
 )
 
 engine = create_engine(

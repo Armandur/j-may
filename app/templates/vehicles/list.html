@@ -23,6 +23,7 @@
         <h2 class="h5 mb-1">
           {% if v.color %}<span class="d-inline-block rounded-circle align-middle me-1" style="width:12px;height:12px;background:{{ v.color }};border:1px solid rgba(0,0,0,.2)"></span>{% endif %}
           {{ v.nickname }}
+          {% if overdue[v.id] %}<span class="badge bg-danger">{{ overdue[v.id] }} förfallen{% if overdue[v.id] > 1 %}a{% endif %}</span>{% endif %}
         </h2>
         <p class="text-muted small mb-2">
           {{ v.make or "" }} {{ v.model or "" }}

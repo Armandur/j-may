@@ -1,3 +1,4 @@
+from app.models.alert import VehicleAlert
 from app.models.app_setting import AppSetting
 from app.models.expense import Expense
 from app.models.fillup import Fillup
@@ -20,4 +21,5 @@ __all__ = [
     "UserVehicle",
     "Vehicle",
     "VehicleAccessToken",
+    "VehicleAlert",
 ]
