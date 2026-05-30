@@ -26,10 +26,9 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
 
 ## Rimlighetskontroll av inmatade värden
 
-GENOMFÖRD för tanknings- och utgiftsformulären (`app/services/validation.py`):
-mjuka varningar med "spara ändå" för lägre odometer, stort odo-hopp, avvikande
-förbrukning/mängd/pris. Kvar:
-- **QR-flödets** snabbtankning (`/qr/fillup`) saknar ännu rimlighetskontrollen.
+GENOMFÖRD (`app/services/validation.py`) för tankning, utgift och QR-snabb-
+tankning: mjuka varningar med "spara ändå" för lägre odometer, stort odo-hopp,
+avvikande förbrukning/mängd/pris.
 
 ## Notiser via meddelandetjänster
 

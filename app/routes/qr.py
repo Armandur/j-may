@@ -18,6 +18,7 @@ from app.models import Fillup, User, Vehicle, VehicleAccessToken
 from app.routes.fillups import _parse_date, _resolve_amounts
 from app.services import fuel as fuelsvc
 from app.services import stations as ssvc
+from app.services import validation as valsvc
 from app.services import vehicles as vsvc
 from app.templates_setup import flash, render
 
@@ -96,17 +97,25 @@ async def qr_home(
     return render(
         request,
         "qr/fillup.html",
-        {
-            "vehicle": vehicle,
-            "driver": driver,
-            "multi_driver": len(members) > 1,
-            "fuel_groups": fuelsvc.active_grouped(session),
-            "stations": ssvc.all_stations(session),
-            "chain_names": ssvc.chain_names(session),
-            "today": _now_local(),
-        },
+        _fillup_ctx(session, vehicle, driver, len(members) > 1, _now_local()),
         user=None,
     )
+
+
+def _fillup_ctx(
+    session, vehicle, driver, multi_driver, today, *, pending=None, warnings=None
+) -> dict:
+    return {
+        "vehicle": vehicle,
+        "driver": driver,
+        "multi_driver": multi_driver,
+        "fuel_groups": fuelsvc.active_grouped(session),
+        "stations": ssvc.all_stations(session),
+        "chain_names": ssvc.chain_names(session),
+        "today": today,
+        "pending": pending,
+        "warnings": warnings,
+    }
 
 
 @router.post("/qr/driver")
@@ -143,12 +152,14 @@ async def qr_create_fillup(
     odo_reading: int = Form(...),
     is_tank_full: bool = Form(False),
     comments: str = Form(""),
+    confirmed: bool = Form(False),
     ctx: tuple[VehicleAccessToken, Vehicle] = Depends(require_qr),
     session: Session = Depends(get_session),
     _: None = Depends(verify_csrf),
 ):
     _row, vehicle = ctx
-    member_ids = [u.id for u, _ in vsvc.members_of(session, vehicle.id)]
+    members = vsvc.members_of(session, vehicle.id)
+    member_ids = [u.id for u, _ in members]
     driver_id = request.session.get("qr_driver_id")
     if driver_id not in member_ids:
         # Föraren har inte valts (eller är inte längre medlem) - tillbaka till val.
@@ -170,6 +181,23 @@ async def qr_create_fillup(
         currency="SEK",
         distance_unit=vehicle.distance_unit,
     )
+
+    warnings = valsvc.fillup_warnings(
+        session, vehicle, odo_reading=odo_reading, fuel_quantity=fuel_quantity,
+        per_unit_price=per_unit,
+    )
+    if warnings and not confirmed:
+        driver = session.get(User, driver_id)
+        return render(
+            request,
+            "qr/fillup.html",
+            _fillup_ctx(
+                session, vehicle, driver, len(members) > 1,
+                date or _now_local(), pending=fillup, warnings=warnings,
+            ),
+            user=None,
+        )
+
     session.add(fillup)
     session.commit()
     flash(request, "Tankning registrerad", "success")

@@ -22,6 +22,14 @@
 
 <form method="post" action="/qr/fillup" class="col-lg-8">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if warnings %}<input type="hidden" name="confirmed" value="1">{% endif %}
+
+  {% if warnings %}
+  <div class="alert alert-warning">
+    <strong>Kontrollera värdena innan du sparar:</strong>
+    <ul class="mb-0">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
 
   <div class="mb-2">
     <button type="button" class="btn btn-sm btn-outline-info" id="scanBtn">📷 Skanna</button>
@@ -41,7 +49,7 @@
         <optgroup label="{{ ft.name }}">
           {% for sub in subs %}
           <option value="{{ sub.id }}"
-            {% if vehicle.default_fuel_sub_type_id == sub.id %}selected{% endif %}>
+            {% if (pending and pending.fuel_sub_type_id == sub.id) or (not pending and vehicle.default_fuel_sub_type_id == sub.id) %}selected{% endif %}>
             {{ ft.name }} {{ sub.name }}
           </option>
           {% endfor %}
@@ -54,21 +62,25 @@
   <div class="row">
     <div class="col-md-4 mb-3">
       <label class="form-label" for="fuel_quantity">Mängd ({{ fuel }}) *</label>
-      <input class="form-control" id="fuel_quantity" name="fuel_quantity" type="number" step="0.01" required>
+      <input class="form-control" id="fuel_quantity" name="fuel_quantity" type="number" step="0.01" required
+             value="{{ pending.fuel_quantity if pending else '' }}">
     </div>
     <div class="col-md-4 mb-3">
       <label class="form-label" for="per_unit_price">Pris per {{ fuel }}</label>
-      <input class="form-control" id="per_unit_price" name="per_unit_price" type="number" step="0.001">
+      <input class="form-control" id="per_unit_price" name="per_unit_price" type="number" step="0.001"
+             value="{{ pending.per_unit_price if pending else '' }}">
     </div>
     <div class="col-md-4 mb-3">
       <label class="form-label" for="total_amount">Totalbelopp (kr)</label>
-      <input class="form-control" id="total_amount" name="total_amount" type="number" step="0.01">
+      <input class="form-control" id="total_amount" name="total_amount" type="number" step="0.01"
+             value="{{ pending.total_amount if pending else '' }}">
     </div>
   </div>
 
   <div class="mb-3">
     <label class="form-label" for="odo_reading">Mätarställning ({{ distance_unit_label(vehicle.distance_unit) }}) *</label>
-    <input class="form-control" id="odo_reading" name="odo_reading" type="number" required>
+    <input class="form-control" id="odo_reading" name="odo_reading" type="number" required
+           value="{{ pending.odo_reading if pending else '' }}">
   </div>
 
   <div class="mb-3">
@@ -77,22 +89,23 @@
       <option value="">- ingen -</option>
       {% for s in stations %}
       {% set clabel = chain_names.get(s.chain_id) or s.brand %}
-      <option value="{{ s.id }}">{{ s.name }}{% if clabel %} ({{ clabel }}){% endif %}</option>
+      <option value="{{ s.id }}" {% if pending and pending.filling_station_id == s.id %}selected{% endif %}>{{ s.name }}{% if clabel %} ({{ clabel }}){% endif %}</option>
       {% endfor %}
     </select>
   </div>
 
   <div class="form-check mb-3">
-    <input class="form-check-input" type="checkbox" id="is_tank_full" name="is_tank_full" value="true" checked>
+    <input class="form-check-input" type="checkbox" id="is_tank_full" name="is_tank_full" value="true"
+           {% if not pending or pending.is_tank_full %}checked{% endif %}>
     <label class="form-check-label" for="is_tank_full">Full tank</label>
   </div>
 
   <div class="mb-3">
     <label class="form-label" for="comments">Kommentar</label>
-    <textarea class="form-control" id="comments" name="comments" rows="2"></textarea>
+    <textarea class="form-control" id="comments" name="comments" rows="2">{{ pending.comments or '' if pending else '' }}</textarea>
   </div>
 
-  <button class="btn btn-primary w-100" type="submit">Spara tankning</button>
+  <button class="btn btn-primary w-100" type="submit">{{ "Spara ändå" if warnings else "Spara tankning" }}</button>
 </form>
 {% endblock %}
 
