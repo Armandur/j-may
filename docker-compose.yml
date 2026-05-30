@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - APP_ENV=production
+      - DATABASE_PATH=/data/james_may.db
+      - UPLOADS_PATH=/data/uploads
+    volumes:
+      - ./data:/data
+    ports:
+      - "8000:8000"

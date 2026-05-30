@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}James May - start{% endblock %}
+
+{% block content %}
+{% if user %}
+<div class="row g-3">
+  <div class="col-12">
+    <h1 class="h3">Hej {{ user.username }}</h1>
+    <p class="text-muted">Logga tankningar och utgifter för dina bilar.</p>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <a class="card text-decoration-none h-100" href="/vehicles">
+      <div class="card-body">
+        <h2 class="h5">Mina bilar</h2>
+        <p class="text-muted mb-0">Hantera fordon, förbrukning och historik.</p>
+      </div>
+    </a>
+  </div>
+  <div class="col-sm-6 col-lg-4">
+    <a class="card text-decoration-none h-100" href="/scan">
+      <div class="card-body">
+        <h2 class="h5">Skanna</h2>
+        <p class="text-muted mb-0">Läs pumpskärm, kvitto eller odometer med kameran.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+  <h1 class="display-6">James May</h1>
+  <p class="lead text-muted">Fordons- och bränsleloggare.</p>
+  <a class="btn btn-primary" href="/login">Logga in</a>
+</div>
+{% endif %}
+{% endblock %}

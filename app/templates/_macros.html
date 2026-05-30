@@ -1,0 +1,15 @@
+{% macro field(name, label, value="", type="text", required=False, step=None, placeholder="") %}
+<div class="mb-3">
+  <label class="form-label" for="f_{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" class="form-control" id="f_{{ name }}" name="{{ name }}"
+         value="{{ value if value is not none else '' }}"
+         {% if step %}step="{{ step }}"{% endif %}
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+         {% if required %}required{% endif %}>
+</div>
+{% endmacro %}
+
+{% macro source_badge(source) %}
+{% if source == "scan" %}<span class="badge bg-info text-dark">skannad</span>
+{% else %}<span class="badge bg-secondary">manuell</span>{% endif %}
+{% endmacro %}

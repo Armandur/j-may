@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.env
+data/
+dev.log
+tmp/
+tmp/gemini/
+.pytest_cache/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
