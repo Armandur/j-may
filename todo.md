@@ -46,8 +46,5 @@ Planerade funktioner och kända deferrals. Uppdateras i dialog.
   Idag beräknas förfallostatus bara vid sidladdning (Fas 6) - detta lägger
   till utskick.
 
-## Kvarvarande faser (se plan)
-
-- **Fas 4** - Live-kameraskanning (pump, kvitto, odometer) via Claude Vision.
-- **Fas 5** - QR-inloggning till specifik bil.
-- **Fas 6** - Service-påminnelser (VehicleAlert).
+(Alla planerade faser 0-6 är genomförda; punkterna ovan är förbättringar
+ovanpå det.)
